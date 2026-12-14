@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nädala menüü</title>
+<meta name="theme-color" content="#FBF6EE">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Menüü">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBF6EE; --card:#FFFFFF; --ink:#2A2420; --soft:#776B62; --line:#EDE3D6;
+  --accent:#D4522E; --accent-ink:#fff; --olive:#5C7A45; --amber:#D9861A; --plum:#86579A;
+  --radius:18px; --shadow:0 1px 2px rgba(60,40,20,.06),0 6px 20px rgba(60,40,20,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Nunito Sans",system-ui,-apple-system,Segoe UI,sans-serif;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+body.noscroll{overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:disabled{opacity:.4;cursor:not-allowed}
+h1,h2{font-family:Fraunces,Georgia,serif;letter-spacing:-.01em;margin:0}
+h1{font-size:1.65rem;line-height:1.15}
+h2{font-size:1.4rem;line-height:1.2}
+h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:0 0 .6rem}
+.wrap{max-width:820px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 110px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:8px 0 10px}
+.eyebrow{margin:0 0 2px;color:var(--accent);font-weight:800;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}
+.top-actions{display:flex;gap:8px;align-items:center}
+.btn{padding:10px 16px;border-radius:999px;font-weight:700;white-space:nowrap}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:#fff;border:1px solid var(--line)}
+.btn.sm{padding:6px 12px;font-size:.9rem}
+.hint{color:var(--soft);font-size:.9rem;margin:4px 0 14px}
+.banner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#FFF1DC;border:1px solid #F3D9AE;padding:12px 14px;border-radius:14px;margin-bottom:14px}
+.banner.pick{background:#EAF1E3;border-color:#CFE0BE}
+
+/* päevad */
+.days{display:grid;gap:12px}
+@media(min-width:720px){.days{grid-template-columns:1fr 1fr}}
+.day{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;border:2px solid transparent}
+.day.today{border-color:var(--accent)}
+.day.locked{background:#FCFAF5}
+.day-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.date{color:var(--soft);font-size:.9rem}
+.today-pill{background:var(--accent);color:#fff;border-radius:999px;font-size:.7rem;font-weight:800;padding:2px 8px;vertical-align:2px}
+.badge{font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.c-tava{background:#E9F0E1;color:var(--olive)}
+.c-laps{background:#FDF0DA;color:#A9620B}
+.c-raps{background:#FBE5DE;color:#B23F1F}
+.c-comfort{background:#F1E7F5;color:var(--plum)}
+.dish{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 4px;border-radius:12px}
+.dish:hover{background:#FAF5EC}
+.emoji{font-size:2rem;width:48px;height:48px;display:grid;place-items:center;background:#FAF3E7;border-radius:14px;flex:none}
+.dish-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.dish-name{font-weight:800;font-size:1.05rem;line-height:1.25}
+.meta{color:var(--soft);font-size:.85rem}
+.chev{font-size:1.6rem;color:#C9BBAA}
+.day-actions{display:flex;gap:6px;margin-top:8px}
+.day-actions .chip{flex:1 1 auto;padding:7px 6px;font-size:.8rem;white-space:nowrap}
+.day-actions .chip.warn{flex:0 0 auto;padding:7px 10px}
+.chip{background:#F5EEE3;border-radius:999px;padding:6px 11px;font-size:.85rem;font-weight:700}
+.chip:hover:not(:disabled){background:#EFE4D3}
+.chip.on{background:var(--ink);color:#fff}
+
+/* pood */
+.seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{padding:6px 14px;border-radius:999px;font-weight:700;font-size:.9rem}
+.seg button.on{background:var(--ink);color:#fff}
+.daypick{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dp{background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.dp b{font-size:1rem}
+.dp small{font-size:1.1rem}
+.dp.on{border-color:var(--accent);background:#FFF4EF}
+.dp.sm{padding:6px 0;min-width:38px}
+.row-actions{display:flex;align-items:center;gap:14px;margin:10px 0 6px;flex-wrap:wrap}
+.row-actions.bottom{margin-top:18px}
+.spacer{flex:1}
+.link{color:var(--accent);font-weight:700;font-size:.9rem;padding:4px 0}
+.progress{font-weight:800;font-size:.85rem;color:var(--olive)}
+.list{display:grid;gap:12px}
+.dept{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 14px 6px}
+.dept.home{background:#FCFAF5;box-shadow:none;border:1px dashed var(--line)}
+.item{display:flex;align-items:center;gap:8px;border-top:1px solid #F4EDE2;padding:9px 0}
+.item:first-of-type{border-top:0}
+.item label{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;min-width:0}
+.item input{width:22px;height:22px;accent-color:var(--olive);flex:none}
+.it-name{font-weight:700}
+.it-qty{color:var(--soft);margin-left:auto;white-space:nowrap;font-size:.92rem}
+.it-days{font-size:.72rem;color:#B3A595;font-weight:800;min-width:44px;text-align:right}
+.it-search{text-decoration:none;font-size:.95rem;opacity:.55;padding:2px 4px}
+.it-search:hover{opacity:1}
+.item.done .it-name,.item.done .it-qty{text-decoration:line-through;color:#B9AEA3}
+.empty{background:#fff;border-radius:var(--radius);padding:28px;text-align:center;color:var(--soft)}
+
+/* retseptid */
+.search{width:100%;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:#fff;font:inherit;margin-bottom:10px}
+.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}
+.filters .chip{white-space:nowrap}
+.rgrid{display:grid;gap:8px}
+@media(min-width:720px){.rgrid{grid-template-columns:1fr 1fr}}
+.rcard{display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border-radius:16px;padding:10px;box-shadow:var(--shadow)}
+.rcard:hover{outline:2px solid var(--line)}
+.rcard.muted{opacity:.5}
+.rmeta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:2px}
+
+/* modaal */
+.overlay{position:fixed;inset:0;background:rgba(42,36,32,.45);z-index:20}
+.sheet{position:fixed;z-index:21;left:50%;transform:translateX(-50%);bottom:0;width:min(760px,100%);max-height:92vh;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}
+@media(min-width:720px){.sheet{top:5vh;bottom:auto;border-radius:24px;max-height:90vh}}
+.x{position:sticky;top:0;float:right;font-size:1.8rem;line-height:1;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:var(--shadow)}
+.sheet-head{display:flex;gap:14px;align-items:center;margin:0 44px 14px 0}
+.big-emoji{font-size:2.6rem;width:64px;height:64px;display:grid;place-items:center;background:#fff;border-radius:18px;flex:none}
+.kid{background:#FDF0DA;border-radius:14px;padding:12px 14px;margin-bottom:16px}
+.kid.spicy{background:#FBE5DE}
+.kid p{margin:4px 0 0}
+.cols{display:grid;gap:18px}
+@media(min-width:720px){.cols{grid-template-columns:5fr 7fr}}
+.ings{list-style:none;padding:0;margin:0;background:#fff;border-radius:14px;padding:6px 14px}
+.ings li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #F4EDE2}
+.ings li:first-child{border-top:0}
+.ings .q{color:var(--soft);white-space:nowrap}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 12px 38px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:.85rem;display:grid;place-items:center}
+.sheet-foot{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sheet-foot .hint{margin:0}
+.assign{display:flex;gap:5px;flex-wrap:wrap}
+.sheet-foot .link{margin-left:auto}
+
+/* alumine menüü */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;gap:4px;background:rgba(251,246,238,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{flex:1;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;font-size:.78rem;font-weight:800;color:var(--soft)}
+.tabs button span{font-size:1.3rem}
+.tabs button.on{color:var(--ink);background:#F1E8DA}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:30;box-shadow:var(--shadow);max-width:90vw;text-align:center}
+@media print{.tabs,.top-actions,.row-actions,.it-search,.daypick,.hint{display:none}.dept{box-shadow:none;border:1px solid #ddd}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ===== RETSEPTID =====
+// Vorm: R(id, nimi, emoji, kategooria, valk, aeg_min, vürtsikas, lapse_nõuanne, koostisosad ("nimi kogus ühik; ..."), sammud ("samm|samm|..."))
+// Kogused on arvestatud 3 inimesele (2 täiskasvanut + 1 laps).
+const RECIPES = [];
+function R(id, n, e, c, p, t, s, k, i, m) { RECIPES.push({ id, n, e, c, p, t, s: !!s, k, i: parseIng(i), m: m.split('|').map(x => x.trim()) }); }
+function parseIng(str) {
+  return str.split(';').map(x => x.trim()).filter(Boolean).map(x => {
+    const mm = x.match(/^(.*?)\s+(\d+(?:[.,]\d+)?)\s*(.*)$/);
+    return mm ? { n: mm[1].trim(), q: parseFloat(mm[2].replace(',', '.')), u: mm[3].trim() === 'küüs' ? 'küünt' : mm[3].trim() } : { n: x, q: null, u: '' };
+  });
+}
+
+// ---------- IGAPÄEVANE ----------
+R('r01','Teriyaki kana riisiga','🍗','tava','kana',25,0,
+'Tõsta lapse taldrikule vähem kastet ja köögiviljad eraldi hunnikusse.',
+'Kanafilee 600 g; Riis 250 g; Teriyakikaste 120 ml; Brokoli 1 tk; Porgand 2 tk; Seesamiseemned 1 sl; Roheline sibul 2 tk; Õli 2 sl',
+'Keeda riis pakendi järgi.|Lõika kana kuubikuteks, porgand õhukesteks ribadeks ja brokoli õisikuteks.|Prae kana kuumal pannil õlis 5–6 min kuldseks.|Lisa porgand ja brokoli ning prae veel 4 min.|Vala peale teriyakikaste ja lase 2 min mullitada.|Serveeri riisiga, puista üle seesami ja rohelise sibulaga.');
+
+R('r02','Kana tikka masala','🍛','tava','kana',35,1,
+'Tõsta lapse osa kõrvale enne tšilli lisamist ja sega sinna lusikatäis koort juurde – maitse jääb mahe ja kreemine.',
+'Kanafilee 600 g; Sibul 1 tk; Küüslauk 3 küünt; Ingver 3 cm; Tikka masala pasta 3 sl; Purustatud tomatid 1 prk; Vahukoor 200 ml; Tšillipipar 1 tk; Riis 250 g; Naanileivad 3 tk; Värske koriander 1 kimp; Õli 2 sl',
+'Pane riis keema.|Prae hakitud sibul, küüslauk ja riivitud ingver õlis pehmeks.|Lisa kanatükid ja tikka masala pasta ning prae 5 min.|Lisa tomatid ja koor, hauta kaane all 15 min.|Võta lapse portsjon kõrvale, ülejäänule lisa hakitud tšilli.|Serveeri riisi, naanileiva ja koriandriga.');
+
+R('r03','Sidruni-küüslaugu kana ahjukartulitega','🍋','tava','kana',40,0,
+'Sobib lapsele nii nagu on – tema tükile võib sidrunit vähem pigistada.',
+'Kana kintsuliha 700 g; Kartul 800 g; Sidrun 1 tk; Küüslauk 4 küünt; Kirsstomatid 250 g; Tüümian (kuivatatud) 1 tl; Oliiviõli 3 sl; Sool; Pipar',
+'Kuumuta ahi 220 °C-ni.|Lõika kartulid väikesteks sektoriteks, sega plaadil õli, soola ja tüümianiga ning küpseta 10 min.|Maitsesta kana sidrunikoore, -mahla, purustatud küüslaugu, soola ja pipraga.|Laota kana ja kirsstomatid kartulite vahele.|Küpseta veel 25 min, kuni kana on läbi küpsenud.');
+
+R('r04','Kanašnitsel kartulipudru ja kurgisalatiga','🥩','tava','kana',35,0,
+'Laste lemmik – anna ketšupit kõrvale.',
+'Kanafilee 500 g; Munad 2 tk; Jahu 50 g; Riivsai 100 g; Kartul 800 g; Piim 150 ml; Või 30 g; Kurk 1 tk; Hapukoor 150 g; Till 1 kimp; Õli 4 sl; Sool; Pipar',
+'Koori kartulid ja keeda soolaga maitsestatud vees 20 min.|Lõika kanafilee pikuti õhemateks viiludeks ja klopi veidi lamedamaks.|Paneeri jahus, lahtiklopitud munas ja riivsaias.|Prae õlis mõlemalt poolt umbes 4 min kuldseks.|Tambi kartulid sooja piima ja võiga pudruks.|Sega viilutatud kurk hapukoore, tilli ja soolaga.');
+
+R('r05','Kana-köögiviljawokk nuudlitega','🥡','tava','kana',25,0,
+'Tõsta lapse nuudlid ja kana eraldi enne köögiviljade lisamist, kui köögiviljad ei lähe.',
+'Kanafilee 500 g; Munanuudlid 250 g; Paprika 1 tk; Porgand 1 tk; Suvikõrvits 1 tk; Küüslauk 2 küünt; Sojakaste 3 sl; Austrikaste 2 sl; Mesi 1 sl; Õli 2 sl',
+'Keeda nuudlid pakendi järgi ja nõruta.|Lõika kana ja köögiviljad ribadeks.|Prae kana kuumal pannil 5 min, lisa köögiviljad ja küüslauk ning prae 3–4 min.|Sega sojakaste, austrikaste ja mesi ning vala pannile.|Lisa nuudlid ja sega läbi.');
+
+R('r06','Spagetid bolognese','🍝','tava','veis',35,0,
+'Laste klassika – rohkelt riivjuustu peale.',
+'Veisehakkliha 500 g; Sibul 1 tk; Porgand 1 tk; Küüslauk 2 küünt; Purustatud tomatid 1 prk; Tomatipasta 2 sl; Pune (kuivatatud) 1 tl; Spagetid 300 g; Parmesan 50 g; Oliiviõli 1 sl; Sool; Pipar',
+'Prae peeneks hakitud sibul ja riivitud porgand õlis pehmeks.|Lisa hakkliha ja küüslauk, prae pruuniks.|Lisa tomatid, tomatipasta ja pune ning hauta 20 min.|Keeda samal ajal spagetid.|Serveeri parmesaniga.');
+
+R('r07','Mee-sojalõhe riisi ja brokoliga','🐟','tava','kala',30,0,
+'Magus glasuur teeb kala lastele meelepärasemaks.',
+'Lõhefilee 500 g; Riis 250 g; Brokoli 1 tk; Sidrun 1 tk; Sojakaste 2 sl; Mesi 1 sl; Küüslauk 1 küüs',
+'Kuumuta ahi 200 °C-ni ja pane riis keema.|Sega sojakaste, mesi, riivitud küüslauk ja veidi sidrunimahla.|Aseta lõhe ahjuvormi, pintselda glasuuriga ja küpseta 15–18 min.|Keeda brokoli 4 min.|Serveeri sidruniviiludega.');
+
+R('r08','Krevetipasta küüslaugu ja tšilliga','🦐','tava','kala',20,1,
+'Prae lapse krevetid eraldi ainult või ja küüslauguga, tšillita.',
+'Krevetid (kooritud) 400 g; Spagetid 300 g; Küüslauk 4 küünt; Tšillipipar 1 tk; Kirsstomatid 250 g; Sidrun 1 tk; Petersell 1 kimp; Parmesan 40 g; Oliiviõli 3 sl',
+'Keeda spagetid ja jäta tass keeduvett alles.|Prae õlis õhukesteks viiludeks lõigatud küüslauk ja tšilli 1 min.|Lisa poolitatud kirsstomatid ja krevetid, prae 3 min.|Lisa spagetid, veidi keeduvett, sidrunimahl ja petersell.|Serveeri parmesaniga.');
+
+R('r09','Lihapallid kartulipudru ja pohlamoosiga','🧆','tava','sea-veis',35,0,
+'Lihapallid ja puder on lastele lemmikud – kastme võib anda eraldi.',
+'Sea-veisehakkliha 500 g; Sibul 1 tk; Munad 1 tk; Riivsai 4 sl; Kartul 800 g; Piim 150 ml; Või 30 g; Vahukoor 200 ml; Puljongikuubik 1 tk; Sojakaste 1 sl; Pohlamoos 100 g; Õli 2 sl; Sool; Pipar',
+'Keeda kooritud kartulid soolaga vees.|Sega hakkliha, riivitud sibul, muna, riivsai, sool ja pipar ning vormi väikesed pallid.|Prae pallid õlis igast küljest pruuniks, 8–10 min.|Lisa pannile koor, 100 ml vett, puljongikuubik ja sojakaste ning hauta 5 min.|Tambi kartulid piima ja võiga.|Serveeri pohlamoosiga.');
+
+R('r10','Chili con carne riisiga','🌶️','tava','veis',35,1,
+'Tõsta lapse osa kõrvale enne tšillipulbri lisamist; hapukoor ja juust peale.',
+'Veisehakkliha 500 g; Sibul 1 tk; Paprika 1 tk; Küüslauk 2 küünt; Purustatud tomatid 1 prk; Punased oad 1 prk; Mais 1 prk; Köömned (jahvatatud) 1 tl; Suitsupaprika 1 tl; Tšillipulber 1 tl; Riis 250 g; Hapukoor 150 g; Riivjuust 100 g; Õli 1 sl',
+'Pane riis keema.|Prae sibul ja paprika õlis pehmeks, lisa hakkliha ja küüslauk ning prae pruuniks.|Lisa köömned ja suitsupaprika, seejärel tomatid, nõrutatud oad ja mais.|Hauta 15 min.|Tõsta lapse osa kõrvale, ülejäänule lisa tšillipulber.|Serveeri riisi, hapukoore ja juustuga.');
+
+R('r11','Burrito bowl tšilli-laimi kanaga','🥑','tava','kana',30,1,
+'Pane lapsele kõik eraldi hunnikutesse: kana, riis, mais ja juust.',
+'Kanafilee 500 g; Riis 250 g; Mustad oad 1 prk; Mais 1 prk; Avokaado 2 tk; Kirsstomatid 200 g; Laim 2 tk; Taco maitseaine 1 pk; Tšillipipar 1 tk; Hapukoor 150 g; Riivjuust 100 g; Värske koriander 1 kimp; Õli 1 sl',
+'Keeda riis ja sega sisse pool laimi mahlast.|Lõika kana ribadeks, maitsesta taco maitseainega ja prae 6–7 min.|Soojenda oad ja mais.|Tee avokaadost ja tomatitest salsa laimimahla ja soolaga, tšilli lisa täiskasvanute osale.|Pane kausid kokku: riis, kana, oad, mais, salsa, hapukoor, juust ja koriander.');
+
+R('r12','Kana-kookoskarri riisiga','🥥','tava','kana',30,1,
+'Kasuta pool karripastast – kookospiim teeb maitse mahedaks. Täiskasvanutele sriracha lauale.',
+'Kanafilee 500 g; Punane karripasta 2 sl; Kookospiim 1 prk; Paprika 1 tk; Suvikõrvits 1 tk; Sojakaste 1 sl; Laim 1 tk; Riis 250 g; Värske koriander 1 kimp; Sriracha; Õli 1 sl',
+'Pane riis keema.|Prae karripasta õlis 1 min.|Lisa kanatükid ja prae 4 min.|Lisa kookospiim, paprika ja suvikõrvits ning hauta 10 min.|Maitsesta sojakastme ja laimimahlaga.|Serveeri riisi ja koriandriga.');
+
+R('r13','Paneeritud kala keedukartuli ja tillikastmega','🐠','tava','kala',30,0,
+'Krõbe paneering ja ketšup kõrvale – nii läheb kala tavaliselt hästi.',
+'Tursafilee 500 g; Jahu 50 g; Munad 1 tk; Riivsai 80 g; Kartul 800 g; Till 1 kimp; Või 30 g; Hapukoor 150 g; Kurk 1 tk; Sidrun 1 tk; Õli 3 sl; Sool; Pipar',
+'Keeda kartulid soolaga vees.|Lõika kala portsjonitükkideks ja maitsesta.|Paneeri jahus, munas ja riivsaias.|Prae õlis mõlemalt poolt 3–4 min.|Sega hapukoor hakitud tilli ja riivitud kurgiga kastmeks.|Serveeri võiste kartulite ja sidruniviiluga.');
+
+R('r14','Kana-pestopasta','🌿','tava','kana',25,0,
+'Kui roheline kaste ei meeldi, sega lapse pasta lihtsalt kana, või ja riivjuustuga.',
+'Kanafilee 400 g; Penne 300 g; Pesto 1 prk; Kirsstomatid 200 g; Spinat 100 g; Toidukoor 100 ml; Parmesan 40 g; Oliiviõli 1 sl',
+'Keeda pasta.|Prae kanaribad õlis 6 min.|Lisa poolitatud tomatid ja spinat, lase spinatil närbuda.|Sega sisse pesto ja koor.|Lisa pasta, sega läbi ja puista peale parmesan.');
+
+R('r15','Halloumi-köögiviljapann kuskussiga','🧀','tava','taimne',25,0,
+'Praetud halloumi on krõbe ja soolane – paljud lapsed söövad seda nagu „praetud juustu“.',
+'Halloumi 2 pk; Kuskuss 200 g; Suvikõrvits 1 tk; Paprika 2 tk; Punane sibul 1 tk; Kikerherned 1 prk; Kreeka jogurt 200 g; Küüslauk 1 küüs; Sidrun 1 tk; Puljongikuubik 1 tk; Petersell 1 kimp; Oliiviõli 3 sl',
+'Vala kuskussile 300 ml keeva puljongit, kata ja lase 5 min seista.|Lõika köögiviljad tükkideks ja prae õlis 8 min, lisa nõrutatud kikerherned.|Prae halloumiviilud kuival pannil mõlemalt poolt kuldseks.|Sega jogurt riivitud küüslaugu ja sidrunimahlaga.|Serveeri kõik koos, peale petersell.');
+
+R('r16','Kikerherne-spinatikarri','🫘','tava','taimne',30,1,
+'Tõsta lapse osa kõrvale enne tšillit ja anna naanileiba kastmesse kastmiseks.',
+'Kikerherned 2 prk; Spinat 150 g; Sibul 1 tk; Küüslauk 3 küünt; Ingver 3 cm; Karripulber 2 tl; Garam masala 1 tl; Purustatud tomatid 1 prk; Kookospiim 1 prk; Tšillipipar 1 tk; Riis 250 g; Naanileivad 3 tk; Õli 2 sl',
+'Pane riis keema.|Prae sibul, küüslauk ja ingver õlis pehmeks.|Lisa karripulber ja garam masala, prae 1 min.|Lisa tomatid, kookospiim ja nõrutatud kikerherned ning hauta 15 min.|Sega sisse spinat.|Tõsta lapse osa kõrvale, ülejäänule lisa tšilli. Serveeri riisi ja naaniga.');
+
+R('r17','Ühe poti tomati-kana orzo','🍅','tava','kana',30,0,
+'Orzo on nagu riis ja pasta korraga – lastele tavaliselt meeldib.',
+'Kanafilee 500 g; Orzo 250 g; Sibul 1 tk; Küüslauk 2 küünt; Purustatud tomatid 1 prk; Puljongikuubik 1 tk; Spinat 80 g; Mozzarella 1 tk; Paprikapulber 1 tl; Oliiviõli 2 sl',
+'Prae kanakuubikud paprikapulbriga õlis 5 min ja tõsta kõrvale.|Prae samal pannil sibul ja küüslauk pehmeks.|Lisa orzo, tomatid, 500 ml vett ja puljongikuubik, keeda kaane all 10–12 min sageli segades.|Lisa kana ja spinat.|Kata mozzarellatükkidega ja lase sulada.');
+
+R('r18','Kaelakarbonaad kartulite ja suvesalatiga','🥩','tava','siga',30,0,
+'Lõika lapse liha väikesteks ribadeks ja anna ketšupit kõrvale.',
+'Sea kaelakarbonaad 600 g; Kartul 800 g; Kurk 1 tk; Tomat 2 tk; Hapukoor 150 g; Till 1 kimp; Sinep 1 tl; Õli 2 sl; Sool; Pipar',
+'Keeda kartulid.|Klopi lihaviilud veidi õhemaks ning maitsesta soola ja pipraga.|Prae kuumal pannil mõlemalt poolt 3–4 min.|Lase lihal 3 min puhata.|Tee salat kurgist, tomatist, hapukoorest, tillist ja sinepist.');
+
+R('r19','Tai basiilikukana praemunaga','🌶️','tava','kana',20,1,
+'Prae lapse osa ilma tšillita – praemuna peal teeb roa lapsele põnevaks.',
+'Kanahakkliha 500 g; Küüslauk 4 küünt; Tšillipipar 2 tk; Paprika 1 tk; Austrikaste 2 sl; Sojakaste 2 sl; Suhkur 1 tl; Basiilik 1 kimp; Munad 3 tk; Riis 250 g; Õli 3 sl',
+'Pane riis keema.|Prae küüslauk õlis 30 sek, lisa hakkliha ja prae pudedaks.|Lisa paprika, austri- ja sojakaste ning suhkur, prae 3 min.|Tõsta lapse osa kõrvale, ülejäänule lisa tšilli ja basiilik.|Prae munad krõbeda servaga ja serveeri riisil.');
+
+R('r20','Lõhe-spinatipasta','🐟','tava','kala',25,0,
+'Kreemine kaste peidab spinati ära – vajaduse korral jäta spinat lapse osast välja.',
+'Lõhefilee 400 g; Tagliatelle 300 g; Spinat 100 g; Vahukoor 200 ml; Küüslauk 2 küünt; Sidrun 1 tk; Parmesan 40 g; Või 20 g; Till 1 kimp',
+'Keeda pasta.|Lõika lõhe kuubikuteks.|Sulata pannil või, prae küüslauk, lisa koor ja lase keema tõusta.|Lisa lõhe ja hauta 4 min.|Sega sisse spinat, sidrunikoor ja parmesan.|Lisa pasta ja till.');
+
+R('r21','Tex-Mex hakkliha-kartulipann','🥔','tava','veis',30,1,
+'Kasuta mahedat taco maitseainet; jalapeñod pane lauale täiskasvanutele.',
+'Veisehakkliha 500 g; Kartul 700 g; Sibul 1 tk; Paprika 1 tk; Mais 1 prk; Taco maitseaine 1 pk; Salsakaste 1 prk; Riivjuust 150 g; Hapukoor 150 g; Jalapeñod 1 prk; Õli 2 sl',
+'Lõika kartulid väikesteks kuubikuteks ja prae õlis kaane all 15 min, aeg-ajalt segades.|Prae teisel pannil hakkliha sibula ja paprikaga, lisa taco maitseaine ja veidi vett.|Sega hakkliha ja mais kartulitega.|Puista peale juust ja lase kaane all sulada.|Serveeri hapukoore, salsa ja jalapeñodega.');
+
+R('r22','Mee-sinepikana maguskartuliga','🍠','tava','kana',40,0,
+'Mesi muudab nii kana kui maguskartuli lastele meelepäraselt magusaks.',
+'Kana kintsuliha 700 g; Maguskartul 800 g; Mesi 2 sl; Sinep 2 sl; Küüslauk 2 küünt; Paprikapulber 1 tl; Lehtsalat 1 tk; Kurk 1 tk; Kirsstomatid 200 g; Oliiviõli 3 sl; Sool; Pipar',
+'Kuumuta ahi 220 °C-ni.|Lõika maguskartul sektoriteks, sega õli, soola ja paprikapulbriga ning küpseta plaadil 10 min.|Sega mesi, sinep ja küüslauk ning kata kana selle seguga.|Lisa kana plaadile ja küpseta 25 min.|Tee kõrvale lihtne salat.');
+
+R('r23','Kreeka kanasouvlaki pita ja tzatzikiga','🥙','tava','kana',30,0,
+'Pita on nagu wrap – laps saab selle ise täita.',
+'Kanafilee 600 g; Pitaleivad 6 tk; Kreeka jogurt 300 g; Kurk 1 tk; Küüslauk 2 küünt; Sidrun 1 tk; Pune (kuivatatud) 2 tl; Tomat 2 tk; Punane sibul 1 tk; Fetajuust 150 g; Oliiviõli 3 sl',
+'Lõika kana kuubikuteks ja marineeri 10 min õli, sidrunimahla, pune, soola ja küüslauguga.|Riivi kurk, pigista vedelik välja ja sega jogurti, küüslaugu ja soolaga – tzatziki on valmis.|Prae kana kuumal pannil 7–8 min.|Soojenda pitad.|Serveeri tomati, sibula, feta ja tzatzikiga.');
+
+R('r24','Kiire kanaramen','🍜','tava','kana',30,1,
+'Lapse kaussi pane nuudlid, kana ja muna – tšilliõli lisavad täiskasvanud ise.',
+'Kanafilee 400 g; Munanuudlid 250 g; Puljongikuubik 2 tk; Sojakaste 3 sl; Ingver 3 cm; Küüslauk 2 küünt; Munad 3 tk; Pak choi 2 tk; Mais 1 prk; Roheline sibul 3 tk; Tšilliõli; Õli 1 sl',
+'Keeda munad 7 min, jahuta ja koori.|Kuumuta 1,5 l vett puljongikuubikute, sojakastme, ingveri ja küüslauguga.|Prae kanaribad pannil kuldseks.|Keeda nuudlid ja pak choi puljongis 3–4 min.|Jaga kaussidesse, peale kana, poolitatud muna, mais ja roheline sibul.');
+
+R('r25','Ahju-gnocchi tomati ja mozzarellaga','🧀','tava','taimne',25,0,
+'Pehmed gnocchid ja sulajuust – väga lapsesõbralik.',
+'Gnocchi 1000 g; Purustatud tomatid 1 prk; Küüslauk 2 küünt; Mozzarella 2 tk; Parmesan 30 g; Basiilik 1 kimp; Suhkur 1 tl; Oliiviõli 2 sl',
+'Kuumuta ahi 220 °C-ni grillirežiimile.|Prae küüslauk õlis, lisa tomatid ja suhkur, hauta 5 min.|Prae gnocchid teisel pannil õlis kergelt krõbedaks, 5–6 min.|Sega gnocchid kastmega ahjuvormis, kata mozzarella ja parmesaniga.|Grilli 8–10 min, kuni juust mullitab. Peale basiilik.');
+
+// ---------- LAPSE LEMMIK ----------
+R('l01','Kanatacod','🌮','laps','kana',25,0,
+'Pane kõik täidised eraldi kaussidesse – igaüks paneb oma taco ise kokku.',
+'Kanafilee 500 g; Tortillad (väikesed) 9 tk; Taco maitseaine 1 pk; Jääsalat 1 tk; Tomat 2 tk; Kurk 1 tk; Mais 1 prk; Riivjuust 150 g; Hapukoor 150 g; Salsakaste 1 prk; Õli 1 sl',
+'Lõika kana väikesteks ribadeks ja prae õlis 6 min.|Lisa taco maitseaine ja veidi vett, hauta 2 min.|Haki salat, tomat ja kurk.|Soojenda tortillad kuival pannil.|Pane kõik lauale ja lase igaühel ise kokku panna.');
+
+R('l02','Krõbedad kana-juustuwrapid','🌯','laps','kana',20,0,
+'Laps saab oma wrapi ise täita – mida rohkem ise teeb, seda paremini sööb.',
+'Kanafilee 400 g; Tortillad (suured) 5 tk; Kreemjuust 150 g; Riivjuust 150 g; Jääsalat 1 tk; Kurk 1 tk; Tomat 2 tk; Paprikapulber 1 tl; Õli 1 sl',
+'Maitsesta kanaribad soola ja paprikapulbriga ning prae 6–7 min.|Määri tortillad kreemjuustuga.|Lisa salat, kurk, tomat, kana ja juust.|Rulli kokku ja prae kuival pannil mõlemalt poolt krõbedaks.|Lõika pooleks.');
+
+R('l03','Makaronid hakklihaga','🍝','laps','sea-veis',20,0,
+'Eesti laste klassika – ketšup ja kurk kõrvale.',
+'Sea-veisehakkliha 500 g; Makaronid 300 g; Sibul 1 tk; Porgand 1 tk; Või 20 g; Kurk 1 tk; Ketšup; Õli 1 sl; Sool; Pipar',
+'Keeda makaronid.|Prae hakitud sibul ja riivitud porgand õlis pehmeks.|Lisa hakkliha, prae pudedaks ja maitsesta.|Sega makaronid ja või hakklihaga.|Serveeri ketšupi ja kurgiviiludega.');
+
+R('l04','Pannilasanje','🍝','laps','veis',35,0,
+'Kõik lasanje maitsed poole lühema ajaga – lapsele just sobiv.',
+'Veisehakkliha 500 g; Lasanjeplaadid 200 g; Sibul 1 tk; Küüslauk 2 küünt; Purustatud tomatid 1 prk; Tomatipasta 2 sl; Pune (kuivatatud) 1 tl; Kodujuust 200 g; Mozzarella 2 tk; Riivjuust 100 g; Õli 1 sl',
+'Prae sibul ja küüslauk suurel sügaval pannil, lisa hakkliha ja prae pruuniks.|Lisa tomatid, tomatipasta, pune ja 300 ml vett ning aja keema.|Murra lasanjeplaadid tükkideks, suru kastme sisse ja hauta kaane all 15 min, aeg-ajalt segades.|Tõsta peale lusikatäied kodujuustu, mozzarella ja riivjuust.|Kata kaanega ja lase 5 min sulada.');
+
+R('l05','Mac & cheese hernestega','🧀','laps','taimne',20,0,
+'Puhas lapselemmik. Täiskasvanutele krõbe peekon ja tšillihelbed peale.',
+'Makaronid 300 g; Või 40 g; Jahu 2 sl; Piim 500 ml; Cheddar 200 g; Sinep 1 tl; Herned (külmutatud) 150 g; Peekon 150 g; Sool',
+'Keeda makaronid, lisa viimasel 2 minutil herned.|Sulata kastrulis või, sega sisse jahu ja prae 1 min.|Vala segades järk-järgult juurde piim ja keeda paksuks.|Sega sisse riivitud cheddar ja sinep.|Sega kaste makaronidega.|Prae peekon krõbedaks ja puista täiskasvanute taldrikutele.');
+
+R('l06','Kana-juustu quesadillad','🧀','laps','kana',20,0,
+'Lapse quesadilla võib olla lihtsalt juust ja kana.',
+'Kanafilee 400 g; Tortillad (suured) 6 tk; Riivjuust 200 g; Mais 1 prk; Paprika 1 tk; Taco maitseaine 1 pk; Hapukoor 150 g; Salsakaste 1 prk; Õli 1 sl',
+'Prae väikesteks tükkideks lõigatud kana taco maitseainega 6 min.|Puista tortilla ühele poolele juust, kana, mais ja paprika ning murra pooleks.|Prae kuival pannil mõlemalt poolt 2 min, kuni juust sulab.|Lõika kolmnurkadeks.|Serveeri hapukoore ja salsaga.');
+
+R('l07','Kalapulgad kartulipudru ja hernestega','🐟','laps','kala',25,0,
+'Klassika – ketšup kõrvale.',
+'Kalapulgad 15 tk; Kartul 800 g; Piim 150 ml; Või 30 g; Herned (külmutatud) 200 g; Majonees 3 sl; Hapukurk 2 tk; Ketšup',
+'Keeda kartulid.|Küpseta kalapulgad ahjus pakendi järgi (umbes 15 min 220 °C juures).|Keeda herned 3 min.|Tambi kartulid piima ja võiga pudruks.|Täiskasvanutele sega kiire tartarkaste majoneesist ja hakitud hapukurgist.');
+
+R('l08','Kanakotletid riisi ja kurgiga','🍗','laps','kana',30,0,
+'Juust kotleti sees teeb need lastele eriti meeldivaks.',
+'Kanahakkliha 500 g; Munad 1 tk; Riivsai 4 sl; Sibul 1 tk; Riivjuust 50 g; Riis 250 g; Kurk 1 tk; Hapukoor 150 g; Ketšup; Õli 3 sl; Sool; Pipar',
+'Pane riis keema.|Sega hakkliha, muna, riivsai, riivitud sibul, juust, sool ja pipar.|Vormi märgade kätega 9–10 väikest kotletti.|Prae õlis keskmisel kuumusel mõlemalt poolt 5–6 min.|Serveeri riisi, kurgi ja hapukoorega.');
+
+R('l09','Lapsesõbralik carbonara','🥓','laps','siga',20,0,
+'Must pipar ainult täiskasvanute taldrikule.',
+'Spagetid 300 g; Peekon 200 g; Munad 3 tk; Parmesan 60 g; Vahukoor 100 ml; Pipar',
+'Keeda spagetid ja jäta tass keeduvett alles.|Prae peekon krõbedaks.|Klopi munad, koor ja parmesan kokku.|Tõsta pann tulelt, lisa nõrutatud spagetid peekonile ja kohe ka munasegu.|Sega kiiresti, vajadusel lisa keeduvett, kuni kaste on kreemine.');
+
+R('l10','Tortillapitsad','🍕','laps','siga',20,0,
+'Laps saab oma pitsa ise katta – lõbus ja kiire.',
+'Tortillad (suured) 4 tk; Pitsakaste 1 prk; Riivjuust 200 g; Sink 150 g; Ananassitükid 1 prk; Paprika 1 tk; Pune (kuivatatud) 1 tl; Rukola 1 pk',
+'Kuumuta ahi 220 °C-ni.|Aseta tortillad küpsetuspaberiga plaadile.|Määri kastmega, puista peale juust ja lisandid.|Küpseta 8–10 min, kuni serv on krõbe.|Täiskasvanutele rukola peale.');
+
+R('l11','Krõbedad kanaribad friikartulitega','🍟','laps','kana',35,0,
+'Lapse lemmik – ketšup ja kurgipulgad kõrvale.',
+'Kanafilee 500 g; Munad 2 tk; Jahu 50 g; Panko 100 g; Paprikapulber 1 tl; Ahjufriikartulid 600 g; Majonees 3 sl; Kurk 1 tk; Ketšup; Õli 2 sl',
+'Kuumuta ahi 220 °C-ni ja pane friikartulid pakendi järgi ahju.|Lõika kana ribadeks.|Paneeri jahus, munas ja paprikapulbriga segatud pankos.|Laota küpsetuspaberile, piserda õliga ja küpseta 15–18 min.|Serveeri ketšupi, majoneesi ja kurgipulkadega.');
+
+R('l12','Spagetid lihapallidega','🍝','laps','sea-veis',30,0,
+'Tee lapsele väiksemad pallid – need on lusikaga lihtsam süüa.',
+'Sea-veisehakkliha 400 g; Munad 1 tk; Riivsai 3 sl; Parmesan 40 g; Spagetid 300 g; Purustatud tomatid 1 prk; Küüslauk 2 küünt; Pune (kuivatatud) 1 tl; Suhkur 1 tl; Oliiviõli 2 sl; Sool; Pipar',
+'Sega hakkliha, muna, riivsai, pool parmesanist, sool ja pipar ning vormi väikesed pallid.|Prae pallid õlis pruuniks.|Lisa küüslauk, tomatid, pune ja suhkur ning hauta 12 min.|Keeda spagetid.|Serveeri ülejäänud parmesaniga.');
+
+R('l13','Praetud riis kana ja munaga','🍚','laps','kana',25,0,
+'Kana ja riis – lapse kaks lemmikut ühes pannis.',
+'Riis 250 g; Kanafilee 400 g; Munad 3 tk; Herned (külmutatud) 150 g; Porgand 1 tk; Mais 1 prk; Sojakaste 3 sl; Roheline sibul 2 tk; Õli 3 sl',
+'Keeda riis ja laota laiali jahtuma (eilne riis sobib veel paremini).|Prae kanatükid õlis 5 min ja tõsta kõrvale.|Prae porgand, herned ja mais 3 min.|Lükka köögiviljad serva, klopi munad pannile ja sega pudruks.|Lisa riis, kana ja sojakaste ning prae kuumal 3 min.');
+
+// ---------- RÄPSIÕHTU (reede) ----------
+R('f01','Kodused juustuburgerid','🍔','raps','veis',30,0,
+'Lapse burger: kotlet, juust ja ketšup.',
+'Veisehakkliha 600 g; Burgerisaiad 4 tk; Cheddari viilud 1 pk; Jääsalat 1 tk; Tomat 2 tk; Punane sibul 1 tk; Hapukurk 2 tk; Majonees 3 sl; Sinep 1 tl; Ketšup; Ahjufriikartulid 600 g; Sool; Pipar',
+'Pane friikartulid ahju pakendi järgi.|Vormi hakklihast 4 kotletti, soola ja pipra lisa alles enne praadimist.|Prae väga kuumal pannil mõlemalt poolt 3–4 min, viimasel minutil pane juustuviil peale.|Röstsi saiad.|Pane burgerid kokku.');
+
+R('f02','Kodune pitsa kahe poolega','🍕','raps','siga',30,1,
+'Tee pitsast lapse pool (sink ja juust) ja täiskasvanute pool (salaami ja jalapeñod).',
+'Pitsatainas 1 pk; Pitsakaste 1 prk; Mozzarella 2 tk; Riivjuust 150 g; Salaami 100 g; Sink 100 g; Paprika 1 tk; Punane sibul 1 tk; Jalapeñod 1 prk; Pune (kuivatatud) 1 tl',
+'Kuumuta ahi 250 °C-ni.|Rulli tainas plaadile ja määri kastmega.|Kata üks pool singi ja juustuga, teine pool salaami, paprika, sibula ja jalapeñodega.|Puista peale juust ja pune.|Küpseta 10–12 min.');
+
+R('f03','Krõbe kanaburger','🍔','raps','kana',35,1,
+'Lapse burgerisse tavaline majonees või ketšup, srirachat ei pane.',
+'Kanafilee 500 g; Keefir 200 ml; Jahu 150 g; Paprikapulber 2 tl; Küüslaugupulber 1 tl; Burgerisaiad 4 tk; Jääsalat 1 tk; Hapukurk 2 tk; Majonees 4 sl; Sriracha; Ahjufriikartulid 600 g; Õli 300 ml; Sool',
+'Pane friikartulid ahju.|Lõika kanafilee õhemateks tükkideks ja kasta keefiri.|Sega jahu, paprikapulber, küüslaugupulber ja sool.|Veereta kana jahus, kasta uuesti keefiri ja veereta veel kord jahus.|Prae 2 cm kuumas õlis mõlemalt poolt 4–5 min.|Sega majonees srirachaga ja pane burgerid kokku.');
+
+R('f04','Hot dogid krõbeda sibulaga','🌭','raps','siga',20,0,
+'Lapsele ainult viiner ja ketšup.',
+'Viinerid 7 tk; Hot dogi saiad 6 tk; Hapukurk 2 tk; Krõbe praetud sibul 1 pk; Ketšup; Sinep; Majonees 2 sl; Ahjufriikartulid 500 g',
+'Pane friikartulid ahju.|Soojenda viinerid kuumas vees või prae pannil.|Soojenda saiad ahjus 3 min.|Täida saiad viineritega.|Peale ketšup, sinep, majonees, hakitud hapukurk ja krõbe sibul.');
+
+R('f05','Ahjunachod hakkliha ja guacamolega','🧀','raps','veis',25,1,
+'Jäta pool plaadist jalapeñodeta – see on lapse pool.',
+'Nachokrõpsud 300 g; Veisehakkliha 400 g; Taco maitseaine 1 pk; Mustad oad 1 prk; Riivjuust 200 g; Salsakaste 1 prk; Hapukoor 150 g; Avokaado 2 tk; Laim 1 tk; Kirsstomatid 200 g; Jalapeñod 1 prk',
+'Kuumuta ahi 200 °C-ni.|Prae hakkliha, lisa taco maitseaine, veidi vett ja oad.|Laota krõpsud plaadile, peale hakkliha ja juust, küpseta 8 min.|Purusta avokaado laimimahla ja soolaga guacamoleks.|Peale tomatid, salsa, hapukoor, guacamole ja ühele poolele jalapeñod.');
+
+R('f06','Kanakebab wrapis küüslaugukastmega','🌯','raps','kana',30,1,
+'Tšillikastet pane ainult täiskasvanute wrapidesse.',
+'Kana kintsuliha 600 g; Kebabi maitseaine 2 sl; Kreeka jogurt 200 g; Küüslauk 2 küünt; Tortillad (suured) 5 tk; Jääsalat 1 tk; Tomat 2 tk; Kurk 1 tk; Punane sibul 1 tk; Sriracha',
+'Lõika kana õhukesteks ribadeks ja sega kebabi maitseaine, 2 sl jogurti ja soolaga.|Prae väga kuumal pannil 8 min krõbedaks.|Sega ülejäänud jogurt küüslaugu ja soolaga – küüslaugukaste.|Täida tortillad köögiviljade, kana ja kastmega.|Rulli kokku, täiskasvanutele lisa tšillikastet.');
+
+R('f07','Loaded fries hakkliha ja juustuga','🍟','raps','veis',35,1,
+'Jalapeñod ainult täiskasvanute poolele.',
+'Ahjufriikartulid 750 g; Veisehakkliha 400 g; Sibul 1 tk; BBQ kaste 4 sl; Peekon 150 g; Riivjuust 200 g; Hapukoor 150 g; Roheline sibul 2 tk; Jalapeñod 1 prk',
+'Küpseta friikartulid ahjus pakendi järgi.|Prae peekon krõbedaks ja tõsta kõrvale.|Prae samal pannil sibul ja hakkliha, lisa BBQ kaste.|Laota friikartulid vormi, peale hakkliha, peekon ja juust ning küpseta 5 min.|Peale hapukoor, roheline sibul ja täiskasvanute poolele jalapeñod.');
+
+R('f08','Krõbedad burritod','🌯','raps','veis',30,1,
+'Lapse burrito ilma tšillita, rohkem juustu.',
+'Veisehakkliha 500 g; Riis 150 g; Mustad oad 1 prk; Mais 1 prk; Taco maitseaine 1 pk; Tortillad (suured) 6 tk; Riivjuust 200 g; Hapukoor 150 g; Salsakaste 1 prk; Tšillipipar 1 tk',
+'Keeda riis.|Prae hakkliha, lisa taco maitseaine ja veidi vett, seejärel oad ja mais.|Täida tortillad riisi, hakkliha, juustu ja hapukoorega, täiskasvanutele lisa tšillit.|Rulli tihedalt kokku.|Prae kuival pannil igast küljest krõbedaks.');
+
+R('f09','BBQ pulled chicken burgerid','🍔','raps','kana',35,0,
+'Magus BBQ-kaste meeldib lastele – kapsasalati võib lapsele eraldi panna.',
+'Kana kintsuliha 700 g; BBQ kaste 150 ml; Suitsupaprika 1 tl; Burgerisaiad 4 tk; Kapsas 300 g; Porgand 1 tk; Majonees 4 sl; Ahjufriikartulid 600 g; Sool',
+'Pane friikartulid ahju.|Maitsesta kana suitsupaprika ja soolaga, prae pannil mõlemalt poolt 5 min.|Lisa BBQ kaste ja 100 ml vett, hauta kaane all 15 min.|Kisu kana kahvlitega kiududeks ja sega kastmega.|Riivi kapsas ja porgand ning sega majoneesiga.|Täida saiad kana ja kapsasalatiga.');
+
+R('f10','Philly cheesesteak võileivad','🥖','raps','veis',25,0,
+'Lapsele ilma paprikata – ainult liha ja sulajuust.',
+'Veiseliha (praeliha) 500 g; Baguette 2 tk; Paprika 2 tk; Sibul 2 tk; Cheddari viilud 1 pk; Ahjufriikartulid 500 g; Õli 2 sl; Sool; Pipar',
+'Pane liha 15 minutiks sügavkülma, siis on seda kergem õhukeseks lõigata. Pane friikartulid ahju.|Prae sibul ja paprika õlis pehmeks ning tõsta kõrvale.|Prae õhukesed lihaviilud väga kuumal pannil 2–3 min.|Sega köögiviljadega, kata juustuviiludega ja lase sulada.|Täida lõigatud baguette’id.');
+
+R('f11','Krevetitacod laimi-kapsasalatiga','🌮','raps','kala',25,1,
+'Lapse tacodesse pane krevettide asemel paar kalapulka.',
+'Krevetid (kooritud) 400 g; Kalapulgad 6 tk; Tortillad (väikesed) 9 tk; Kapsas 200 g; Laim 2 tk; Avokaado 2 tk; Majonees 3 sl; Sriracha; Küüslauk 2 küünt; Paprikapulber 1 tl; Värske koriander 1 kimp; Õli 1 sl',
+'Küpseta lapse kalapulgad ahjus.|Sega hakitud kapsas laimimahla ja soolaga.|Sega majonees ja sriracha.|Prae krevetid küüslaugu ja paprikapulbriga õlis 3 min.|Soojenda tortillad ja täida kapsa, krevettide, avokaado ja kastmega, peale koriander.');
+
+// ---------- MÕNUS PÜHAPÄEV (comfort) ----------
+R('c01','Hakklihakaste kartulitega','🥔','comfort','sea-veis',30,0,
+'Eesti klassika, mis sobib lastele hästi.',
+'Sea-veisehakkliha 500 g; Sibul 1 tk; Porgand 1 tk; Jahu 2 sl; Hapukoor 200 g; Tomatipasta 1 sl; Puljongikuubik 1 tk; Kartul 800 g; Hapukurk 2 tk; Õli 1 sl',
+'Keeda kartulid.|Prae sibul ja riivitud porgand, lisa hakkliha ja prae pudedaks.|Puista peale jahu, sega ja lisa 400 ml vett, puljongikuubik ja tomatipasta.|Hauta 10 min ja sega sisse hapukoor.|Serveeri kartulite ja hapukurgiga.');
+
+R('c02','Kreemine kanakaste kartulipudruga','🍗','comfort','kana',35,0,
+'Mahe ja kreemine – lapsele sobib nagu on.',
+'Kanafilee 500 g; Sibul 1 tk; Porgand 1 tk; Toidukoor 250 ml; Puljongikuubik 1 tk; Jahu 1 sl; Herned (külmutatud) 150 g; Kartul 800 g; Piim 150 ml; Või 30 g; Till 1 kimp; Õli 1 sl',
+'Keeda kartulid.|Prae kanatükid õlis kuldseks.|Lisa sibul ja riivitud porgand, prae 3 min.|Puista peale jahu, lisa koor, 150 ml vett ja puljongikuubik ning hauta 10 min. Lisa herned.|Tambi kartulid piima ja võiga pudruks.|Puista peale tilli.');
+
+R('c03','Biifstrooganov kartulipudruga','🥩','comfort','veis',35,0,
+'Jäta lapse portsjonist hapukurgiribad välja.',
+'Veiseliha (praeliha) 500 g; Sibul 2 tk; Jahu 1 sl; Puljongikuubik 1 tk; Tomatipasta 1 sl; Sinep 1 tl; Hapukurk 3 tk; Hapukoor 200 g; Kartul 800 g; Piim 150 ml; Või 40 g; Õli 2 sl',
+'Keeda kartulid.|Lõika liha õhukesteks ribadeks, prae väikeste kogustena väga kuumal pannil ja tõsta kõrvale.|Prae sibul pehmeks, puista peale jahu, lisa 300 ml vett, puljongikuubik, tomatipasta ja sinep.|Lisa liha ja hapukurgiribad, hauta 5 min ning sega sisse hapukoor.|Tambi kartulid piima ja võiga pudruks.');
+
+R('c04','Kodune kanasupp nuudlitega','🍲','comfort','kana',35,0,
+'Lapsesõbralik ja soojendav.',
+'Kana kintsuliha 500 g; Porgand 2 tk; Sibul 1 tk; Varsseller 2 tk; Kartul 300 g; Munanuudlid 100 g; Puljongikuubik 2 tk; Loorberileht 2 tk; Petersell 1 kimp; Sool; Pipar',
+'Kuumuta 2 l vett koos kana, puljongikuubikute ja loorberiga keema ning keeda 15 min.|Tõsta kana välja ja tükelda.|Lisa potti kartul, porgand, sibul ja seller ning keeda 10 min.|Lisa nuudlid ja kana, keeda 4 min.|Maitsesta ja lisa petersell.');
+
+R('c05','Kana-herneriisotto','🍚','comfort','kana',35,0,
+'Kreemine riis ja kana – lastele tavaliselt meeldib.',
+'Kanafilee 400 g; Risotoriis 250 g; Sibul 1 tk; Küüslauk 1 küüs; Puljongikuubik 2 tk; Herned (külmutatud) 150 g; Parmesan 60 g; Või 30 g; Sidrun 1 tk; Õli 1 sl',
+'Lahusta puljongikuubikud 1 l kuumas vees.|Prae kanatükid ja tõsta kõrvale.|Prae sibul ja küüslauk, lisa riis ja prae 1 min.|Lisa puljongit kulbi kaupa ja sega pidevalt, kokku umbes 18 min.|Viimasel 3 minutil lisa herned ja kana.|Sega sisse või, parmesan ja sidrunikoor.');
+
+R('c06','Seljanka','🍲','comfort','siga',35,0,
+'Lapse kaussi pane vähem hapukurki ja oliive.',
+'Suitsuvorst 400 g; Sibul 1 tk; Porgand 1 tk; Hapukurk 3 tk; Tomatipasta 2 sl; Puljongikuubik 2 tk; Kartul 300 g; Oliivid 1 prk; Sidrun 1 tk; Hapukoor 150 g; Till 1 kimp; Õli 1 sl',
+'Prae sibul, porgand ja kuubikuteks lõigatud vorst poti põhjas 5 min.|Lisa tomatipasta ja prae 1 min.|Lisa 1,5 l vett, puljongikuubikud, kartulikuubikud ja hapukurk ning keeda 15 min.|Lisa oliivid ja maitsesta.|Serveeri sidruniviilu, hapukoore ja tilliga.');
+
+R('c07','Kana-alfredo pasta brokoliga','🍝','comfort','kana',25,0,
+'Kreemine juustukaste – lastele väga sobiv.',
+'Kanafilee 400 g; Tagliatelle 300 g; Brokoli 1 tk; Vahukoor 300 ml; Parmesan 80 g; Või 30 g; Küüslauk 2 küünt; Petersell 1 kimp',
+'Keeda pasta, viimasel 3 minutil lisa brokoliõisikud.|Prae kanaribad kuldseks.|Sulata või, prae küüslauk, lisa koor ja lase 3 min pakseneda.|Sega sisse parmesan.|Sega kokku pasta, brokoli ja kana. Peale petersell.');
+
+R('c08','Kotletid kartulipudru ja koorekastmega','🍽️','comfort','sea-veis',35,0,
+'Kodune lemmik – lapsele kaste eraldi.',
+'Sea-veisehakkliha 500 g; Sibul 1 tk; Munad 1 tk; Riivsai 6 sl; Kartul 800 g; Piim 150 ml; Või 30 g; Toidukoor 200 ml; Puljongikuubik 1 tk; Jahu 1 sl; Hapukurk 2 tk; Õli 3 sl; Sool; Pipar',
+'Keeda kartulid.|Sega hakkliha, riivitud sibul, muna, 3 sl riivsaia, sool ja pipar.|Vormi 6–8 kotletti ja veereta ülejäänud riivsaias.|Prae keskmisel kuumusel mõlemalt poolt 5 min.|Lisa pannile jahu, koor, 150 ml vett ja puljongikuubik, lase kotlettidel kastmes 5 min podiseda.|Tambi kartulid piima ja võiga pudruks.');
+
+R('c09','Pelmeenid hapukoore ja peekoniga','🥟','comfort','sea-veis',20,0,
+'Lastele sobib – hapukoor kõrvale.',
+'Pelmeenid 800 g; Peekon 100 g; Sibul 1 tk; Hapukoor 200 g; Till 1 kimp; Või 30 g; Loorberileht 2 tk',
+'Prae peekon ja sibul krõbedaks.|Keeda pelmeenid soolaga maitsestatud vees koos loorberiga pakendi järgi.|Nõruta ja sega võiga.|Puista peale peekoni-sibulasegu.|Serveeri hapukoore ja tilliga.');
+
+R('c10','Tomatisupp ja juustuvõileivad','🥪','comfort','taimne',30,0,
+'Võileivaribad supi sisse kastmiseks – lastele lõbus.',
+'Purustatud tomatid 2 prk; Sibul 1 tk; Küüslauk 2 küünt; Porgand 1 tk; Puljongikuubik 1 tk; Vahukoor 100 ml; Suhkur 1 tl; Röstsai 8 viilu; Cheddari viilud 1 pk; Või 40 g; Basiilik 1 kimp',
+'Prae sibul, küüslauk ja riivitud porgand potis pehmeks.|Lisa tomatid, 400 ml vett, puljongikuubik ja suhkur ning keeda 15 min.|Püreesta saumikseriga ja lisa koor.|Pane juust röstsaiade vahele, määri väljast võiga ja prae pannil kuldseks.|Lõika võileivad ribadeks ja serveeri koos supiga.');
+
+R('c11','Lihapallisupp','🍲','comfort','sea-veis',35,0,
+'Väikesed lihapallid supis meeldivad lastele.',
+'Sea-veisehakkliha 400 g; Munad 1 tk; Riivsai 3 sl; Kartul 400 g; Porgand 2 tk; Sibul 1 tk; Puljongikuubik 2 tk; Loorberileht 2 tk; Till 1 kimp; Hapukoor 150 g; Sool; Pipar',
+'Sega hakkliha, muna, riivsai, sool ja pipar ning vormi väikesed pallid.|Aja 1,5 l vett puljongikuubikute ja loorberiga keema.|Lisa kartuli- ja porgandikuubikud ning hakitud sibul, keeda 10 min.|Lisa lihapallid ja keeda veel 10 min.|Maitsesta, lisa till ja serveeri hapukoorega.');
+
+// ===== POE OSAKONNAD =====
+const DEPTS = [
+  ['veg', 'Puu- ja köögiviljad', '🥬'],
+  ['meat', 'Liha, kala ja vorstid', '🥩'],
+  ['dairy', 'Piimatooted ja munad', '🥛'],
+  ['cheese', 'Juustud', '🧀'],
+  ['bread', 'Sai, leib ja tortillad', '🍞'],
+  ['dry', 'Pasta, riis ja kuivained', '🍚'],
+  ['can', 'Konservid, kastmed ja hoidised', '🥫'],
+  ['spice', 'Maitseained', '🧂'],
+  ['frozen', 'Külmutatud ja jahutatud valmistooted', '❄️'],
+  ['home', 'Tavaliselt kodus olemas – kontrolli üle', '🏠'],
+  ['other', 'Muu', '🛒'],
+];
+const DEPT_OF = {};
+[
+  ['veg', 'Sibul,Punane sibul,Küüslauk,Porgand,Kartul,Maguskartul,Paprika,Brokoli,Suvikõrvits,Tomat,Kirsstomatid,Kurk,Lehtsalat,Jääsalat,Spinat,Rukola,Avokaado,Laim,Sidrun,Värske koriander,Petersell,Till,Basiilik,Ingver,Tšillipipar,Roheline sibul,Pak choi,Kapsas,Varsseller'],
+  ['meat', 'Kanafilee,Kana kintsuliha,Kanahakkliha,Veisehakkliha,Sea-veisehakkliha,Veiseliha (praeliha),Sea kaelakarbonaad,Peekon,Sink,Salaami,Viinerid,Suitsuvorst,Lõhefilee,Tursafilee,Krevetid (kooritud)'],
+  ['dairy', 'Munad,Piim,Või,Hapukoor,Vahukoor,Toidukoor,Kreeka jogurt,Keefir,Kodujuust,Kreemjuust'],
+  ['cheese', 'Riivjuust,Mozzarella,Parmesan,Cheddar,Cheddari viilud,Halloumi,Fetajuust'],
+  ['bread', 'Tortillad (väikesed),Tortillad (suured),Burgerisaiad,Hot dogi saiad,Pitaleivad,Naanileivad,Baguette,Röstsai,Riivsai,Panko'],
+  ['dry', 'Riis,Risotoriis,Spagetid,Makaronid,Penne,Tagliatelle,Lasanjeplaadid,Munanuudlid,Orzo,Kuskuss,Nachokrõpsud,Seesamiseemned,Krõbe praetud sibul'],
+  ['can', 'Purustatud tomatid,Tomatipasta,Kookospiim,Kikerherned,Punased oad,Mustad oad,Mais,Ananassitükid,Oliivid,Hapukurk,Jalapeñod,Pohlamoos,Pesto,Salsakaste,Pitsakaste,Teriyakikaste,Sojakaste,Austrikaste,Sriracha,Tšilliõli,BBQ kaste,Ketšup,Majonees,Sinep,Mesi,Tikka masala pasta,Punane karripasta'],
+  ['spice', 'Puljongikuubik,Taco maitseaine,Kebabi maitseaine,Paprikapulber,Suitsupaprika,Tšillipulber,Köömned (jahvatatud),Karripulber,Garam masala,Pune (kuivatatud),Tüümian (kuivatatud),Küüslaugupulber,Loorberileht'],
+  ['frozen', 'Herned (külmutatud),Ahjufriikartulid,Kalapulgad,Pelmeenid,Gnocchi,Pitsatainas'],
+  ['home', 'Sool,Pipar,Õli,Oliiviõli,Suhkur,Jahu'],
+].forEach(([d, list]) => list.split(',').forEach(n => DEPT_OF[n] = d));
+
+// ===== ÄPI LOOGIKA =====
+const CATS = {
+  tava:    { l: 'Igapäevane',     cls: 'c-tava' },
+  laps:    { l: 'Lapse lemmik',   cls: 'c-laps' },
+  raps:    { l: 'Räpsiõhtu',      cls: 'c-raps' },
+  comfort: { l: 'Mõnus pühapäev', cls: 'c-comfort' },
+};
+const DAYS = ['Esmaspäev', 'Teisipäev', 'Kolmapäev', 'Neljapäev', 'Reede', 'Laupäev', 'Pühapäev'];
+const SHORT = ['E', 'T', 'K', 'N', 'R', 'L', 'P'];
+const MONTHS = ['jaan', 'veebr', 'märts', 'apr', 'mai', 'juuni', 'juuli', 'aug', 'sept', 'okt', 'nov', 'dets'];
+const STORES = {
+  selver: { l: 'Selver', url: q => 'https://www.selver.ee/search?q=' + encodeURIComponent(q) },
+  rimi:   { l: 'Rimi',   url: q => 'https://www.rimi.ee/epood/ee/otsing?query=' + encodeURIComponent(q) },
+};
+const BY_ID = Object.fromEntries(RECIPES.map(r => [r.id, r]));
+const KEY = 'nadalamenuu.v1';
+const PROTEIN_LIMIT = { kana: 3 };
+
+// ---------- olek ----------
+let S = load() || fresh();
+let ui = { tab: 'week', picking: null, filter: 'all', q: '', modal: null, toast: '', importData: null };
+const rejected = {}; // sessioonis vahetatud, et ei tuleks kohe tagasi
+
+function fresh() {
+  const s = { start: defaultStart(), days: Array(7).fill(null), types: Array(7).fill(null), locked: Array(7).fill(false), disliked: [], shopDays: [0,1,2,3,4,5,6], checked: {}, store: 'selver' };
+  generateWeek(s);
+  return s;
+}
+function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && v.days ? v : null; } catch (e) { return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+// ---------- kuupäevad ----------
+function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function mondayOf(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+function defaultStart() { const now = new Date(); const m = mondayOf(now); const wd = (now.getDay() + 6) % 7; if (wd >= 5) m.setDate(m.getDate() + 7); return iso(m); }
+function dayDate(i) { const [y, m, d] = S.start.split('-').map(Number); const x = new Date(y, m - 1, d); x.setDate(x.getDate() + i); return x; }
+function fmtDate(d) { return d.getDate() + '. ' + MONTHS[d.getMonth()]; }
+
+// ---------- nädala koostamine ----------
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function pickRecipe(s, i, type, extraExclude = []) {
+  const used = new Set(s.days.filter((id, j) => id && j !== i));
+  extraExclude.forEach(x => used.add(x));
+  const disliked = new Set(s.disliked);
+  const counts = {};
+  s.days.forEach((id, j) => { if (id && j !== i) { const p = BY_ID[id].p; counts[p] = (counts[p] || 0) + 1; } });
+  const neigh = [s.days[i - 1], s.days[i + 1]].filter(Boolean).map(id => BY_ID[id].p);
+  let pool = RECIPES.filter(r => r.c === type && !used.has(r.id) && !disliked.has(r.id));
+  if (!pool.length) pool = RECIPES.filter(r => r.c === type && !disliked.has(r.id) && r.id !== s.days[i]);
+  if (!pool.length) pool = RECIPES.filter(r => r.c === type);
+  const tiers = [
+    pool.filter(r => !neigh.includes(r.p) && (counts[r.p] || 0) < (PROTEIN_LIMIT[r.p] || 2)),
+    pool.filter(r => (counts[r.p] || 0) < (PROTEIN_LIMIT[r.p] || 2)),
+    pool,
+  ];
+  const best = tiers.find(t => t.length);
+  return shuffle(best)[0].id;
+}
+
+function generateWeek(s) {
+  // päevatüübid: reede = räps, pühapäev = comfort, üks lapse päev
+  const types = s.types.map((t, i) => s.locked[i] ? t : null);
+  types[4] = s.locked[4] ? types[4] : 'raps';
+  types[6] = s.locked[6] ? types[6] : 'comfort';
+  const hasKid = types.some((t, i) => s.locked[i] && t === 'laps');
+  const free = [0, 1, 2, 3, 5].filter(i => !s.locked[i]);
+  const kidDay = hasKid || !free.length ? -1 : shuffle(free)[0];
+  free.forEach(i => { types[i] = i === kidDay ? 'laps' : 'tava'; });
+  s.types = types;
+  s.days = s.days.map((id, i) => s.locked[i] ? id : null);
+  shuffle([0, 1, 2, 3, 4, 5, 6]).forEach(i => { if (!s.locked[i]) s.days[i] = pickRecipe(s, i, s.types[i]); });
+}
+
+function swapDay(i) {
+  const cur = S.days[i];
+  rejected[i] = rejected[i] || [];
+  if (cur) rejected[i].push(cur);
+  const poolSize = RECIPES.filter(r => r.c === S.types[i]).length;
+  if (rejected[i].length >= poolSize - 7) rejected[i] = cur ? [cur] : [];
+  S.days[i] = pickRecipe(S, i, S.types[i], rejected[i]);
+  save(); render();
+}
+
+// ---------- poenimekiri ----------
+function fmtQty(q, u) {
+  if (q == null) return '';
+  let v = Math.round(q * 10) / 10;
+  if (u === 'g' && v >= 1000) return (Math.round(v / 100) / 10).toString().replace('.', ',') + ' kg';
+  if (u === 'ml' && v >= 1000) return (Math.round(v / 100) / 10).toString().replace('.', ',') + ' l';
+  return String(v).replace('.', ',') + (u ? ' ' + u : '');
+}
+function buildList() {
+  const map = new Map();
+  S.shopDays.slice().sort().forEach(d => {
+    const r = BY_ID[S.days[d]]; if (!r) return;
+    r.i.forEach(ing => {
+      const key = ing.n + '|' + ing.u;
+      if (!map.has(key)) map.set(key, { key, n: ing.n, u: ing.u, q: null, days: [] });
+      const it = map.get(key);
+      if (ing.q != null) it.q = (it.q || 0) + ing.q;
+      if (!it.days.includes(d)) it.days.push(d);
+    });
+  });
+  // sama nimi eri ühikutega -> kõrvuti
+  const groups = {};
+  [...map.values()].forEach(it => { const d = DEPT_OF[it.n] || 'other'; (groups[d] = groups[d] || []).push(it); });
+  Object.values(groups).forEach(g => g.sort((a, b) => a.n.localeCompare(b.n, 'et')));
+  return groups;
+}
+function listText() {
+  const g = buildList();
+  let out = 'Poenimekiri (' + S.shopDays.slice().sort().map(d => SHORT[d]).join(', ') + ')\n';
+  DEPTS.forEach(([k, label]) => {
+    if (!g[k]) return;
+    out += '\n' + label + '\n';
+    g[k].forEach(it => { out += (S.checked[it.key] ? '✓ ' : '- ') + it.n + (it.q != null ? ' – ' + fmtQty(it.q, it.u) : '') + '\n'; });
+  });
+  return out;
+}
+
+// ---------- jagamine ----------
+function shareUrl() {
+  const code = [S.start, S.days.join('.'), S.types.map(t => t[0]).join('')].join('~');
+  return location.origin + location.pathname + '#plaan=' + code;
+}
+function readHash() {
+  const m = location.hash.match(/plaan=([^&]+)/);
+  if (!m) return null;
+  const [start, ids, types] = decodeURIComponent(m[1]).split('~');
+  const days = (ids || '').split('.');
+  const tmap = { t: 'tava', l: 'laps', r: 'raps', c: 'comfort' };
+  if (days.length !== 7 || !days.every(id => BY_ID[id])) return null;
+  return { start, days, types: (types || '').split('').map((c, i) => tmap[c] || BY_ID[days[i]].c) };
+}
+async function share() {
+  const url = shareUrl();
+  const text = 'Meie nädala menüü:\n' + S.days.map((id, i) => SHORT[i] + ': ' + BY_ID[id].n).join('\n');
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Nädala menüü', text, url }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  copy(text + '\n\n' + url, 'Link plaanile kopeeritud');
+}
+function copy(text, msg) {
+  const done = () => toast(msg);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+  else fallbackCopy(text, done);
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { alert(text); }
+  ta.remove();
+}
+let toastTimer;
+function toast(msg) { ui.toast = msg; render(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { ui.toast = ''; render(); }, 2200); }
+
+// ---------- vaated ----------
+const $app = document.getElementById('app');
+function badge(r) { return `<span class="badge ${CATS[r.c].cls}">${CATS[r.c].l}</span>`; }
+function meta(r) { return `<span class="meta">⏱ ${r.t} min${r.s ? ' · 🌶️ lapse variant olemas' : ''}</span>`; }
+
+function viewWeek() {
+  const end = dayDate(6);
+  const todayIso = iso(new Date());
+  return `
+  <header class="top">
+    <div>
+      <p class="eyebrow">Nädala õhtusöögid</p>
+      <h1>${fmtDate(dayDate(0))} – ${fmtDate(end)}</h1>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" data-act="share" title="Jaga plaani">↗ Jaga</button>
+      <button class="btn primary" data-act="newweek">🎲 Uus nädal</button>
+    </div>
+  </header>
+  ${ui.importData ? `<div class="banner"><span>Sulle jagati nädalaplaani. Kas võtad selle kasutusele?</span><span><button class="btn primary sm" data-act="import-yes">Võta kasutusele</button> <button class="btn ghost sm" data-act="import-no">Loobu</button></span></div>` : ''}
+  <p class="hint">Lukusta 🔒 päevad, mis meeldivad – „Uus nädal“ vahetab ainult lukustamata päevad.</p>
+  <div class="days">
+  ${S.days.map((id, i) => {
+    const r = BY_ID[id]; const d = dayDate(i); const isToday = iso(d) === todayIso;
+    return `
+    <article class="day ${S.locked[i] ? 'locked' : ''} ${isToday ? 'today' : ''}">
+      <div class="day-head">
+        <div><strong>${DAYS[i]}</strong> <span class="date">${fmtDate(d)}</span>${isToday ? ' <span class="today-pill">Täna</span>' : ''}</div>
+        <span class="badge ${CATS[S.types[i]].cls}">${CATS[S.types[i]].l}</span>
+      </div>
+      <button class="dish" data-act="open" data-id="${r.id}">
+        <span class="emoji">${r.e}</span>
+        <span class="dish-txt"><span class="dish-name">${r.n}</span>${meta(r)}</span>
+        <span class="chev">›</span>
+      </button>
+      <div class="day-actions">
+        <button class="chip ${S.locked[i] ? 'on' : ''}" data-act="lock" data-i="${i}">${S.locked[i] ? '🔒 Lukus' : '🔓 Lukusta'}</button>
+        <button class="chip" data-act="swap" data-i="${i}" ${S.locked[i] ? 'disabled' : ''}>🔄 Uus retsept</button>
+        <button class="chip" data-act="pick" data-i="${i}" ${S.locked[i] ? 'disabled' : ''}>📖 Vali ise</button>
+        <button class="chip warn" data-act="dislike" data-i="${i}" ${S.locked[i] ? 'disabled' : ''} title="Ei meeldi – ära enam paku">👎</button>
+      </div>
+    </article>`;
+  }).join('')}
+  </div>`;
+}
+
+function viewShop() {
+  const g = buildList();
+  const total = Object.values(g).reduce((a, x) => a + x.length, 0);
+  const done = Object.values(g).flat().filter(it => S.checked[it.key]).length;
+  return `
+  <header class="top">
+    <div><p class="eyebrow">Poenimekiri</p><h1>Mida osta?</h1></div>
+    <div class="top-actions">
+      <div class="seg">${Object.entries(STORES).map(([k, v]) => `<button class="${S.store === k ? 'on' : ''}" data-act="store" data-k="${k}">${v.l}</button>`).join('')}</div>
+    </div>
+  </header>
+  <p class="hint">Vali päevad, mille jaoks poodi lähed:</p>
+  <div class="daypick">
+    ${S.days.map((id, i) => `<button class="dp ${S.shopDays.includes(i) ? 'on' : ''}" data-act="shopday" data-i="${i}"><b>${SHORT[i]}</b><small>${BY_ID[id].e}</small></button>`).join('')}
+  </div>
+  <div class="row-actions">
+    <button class="link" data-act="shopall">Kõik päevad</button>
+    <button class="link" data-act="shopnone">Tühjenda valik</button>
+    <span class="spacer"></span>
+    ${total ? `<span class="progress">${done}/${total} korvis</span>` : ''}
+  </div>
+  ${!total ? `<div class="empty">Vali vähemalt üks päev, et näha poenimekirja.</div>` : `
+  <div class="list">
+    ${DEPTS.map(([k, label, ic]) => !g[k] ? '' : `
+      <section class="dept ${k === 'home' ? 'home' : ''}">
+        <h3>${ic} ${label}</h3>
+        ${g[k].map(it => `
+          <div class="item ${S.checked[it.key] ? 'done' : ''}">
+            <label>
+              <input type="checkbox" data-act="check" data-key="${encodeURIComponent(it.key)}" ${S.checked[it.key] ? 'checked' : ''}>
+              <span class="it-name">${it.n}</span>
+              <span class="it-qty">${fmtQty(it.q, it.u)}</span>
+            </label>
+            <span class="it-days">${it.days.map(d => SHORT[d]).join(' ')}</span>
+            <a class="it-search" href="${STORES[S.store].url(it.n.replace(/\s*\(.*?\)/g, ''))}" target="_blank" rel="noopener" title="Otsi ${STORES[S.store].l}ist">🔍</a>
+          </div>`).join('')}
+      </section>`).join('')}
+  </div>
+  <div class="row-actions bottom">
+    <button class="btn primary" data-act="copylist">📋 Kopeeri nimekiri</button>
+    <button class="btn ghost" data-act="uncheck">Eemalda linnukesed</button>
+  </div>`}`;
+}
+
+function viewRecipes() {
+  const q = ui.q.trim().toLowerCase();
+  const disliked = new Set(S.disliked);
+  let list = RECIPES.filter(r => {
+    if (ui.filter === 'hidden') return disliked.has(r.id);
+    if (ui.filter === 'spicy' && !r.s) return false;
+    if (CATS[ui.filter] && r.c !== ui.filter) return false;
+    if (q && !(r.n.toLowerCase().includes(q) || r.i.some(x => x.n.toLowerCase().includes(q)))) return false;
+    return true;
+  });
+  const filters = [['all', 'Kõik'], ['tava', 'Igapäevane'], ['laps', 'Lapse lemmik'], ['raps', 'Räpsiõhtu'], ['comfort', 'Mõnus pühapäev'], ['spicy', '🌶️ Vürtsikad'], ['hidden', `👎 Peidetud (${S.disliked.length})`]];
+  return `
+  <header class="top"><div><p class="eyebrow">Retseptid</p><h1>${RECIPES.length} õhtusööki</h1></div></header>
+  ${ui.picking != null ? `<div class="banner pick"><span>Vali retsept: <b>${DAYS[ui.picking]}</b></span><button class="btn ghost sm" data-act="pick-cancel">Tühista</button></div>` : ''}
+  <input class="search" type="search" placeholder="Otsi nime või koostisosa järgi (nt kana, tortilla)…" value="${ui.q.replace(/"/g, '&quot;')}" data-act="search">
+  <div class="filters">${filters.map(([k, l]) => `<button class="chip ${ui.filter === k ? 'on' : ''}" data-act="filter" data-k="${k}">${l}</button>`).join('')}</div>
+  <div class="rgrid">
+    ${list.map(r => `
+      <button class="rcard ${disliked.has(r.id) ? 'muted' : ''}" data-act="${ui.picking != null ? 'assign' : 'open'}" data-id="${r.id}">
+        <span class="emoji">${r.e}</span>
+        <span class="dish-txt"><span class="dish-name">${r.n}</span><span class="rmeta">${badge(r)} ${meta(r)}</span></span>
+      </button>`).join('') || '<div class="empty">Midagi ei leitud.</div>'}
+  </div>`;
+}
+
+function viewModal() {
+  const r = BY_ID[ui.modal]; if (!r) return '';
+  const inWeek = S.days.indexOf(r.id);
+  const disliked = S.disliked.includes(r.id);
+  return `
+  <div class="overlay" data-act="close"></div>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <button class="x" data-act="close" aria-label="Sulge">×</button>
+    <div class="sheet-head">
+      <span class="big-emoji">${r.e}</span>
+      <div><h2>${r.n}</h2><div class="rmeta">${badge(r)} <span class="meta">⏱ ${r.t} min · 3 inimesele</span></div></div>
+    </div>
+    <div class="kid ${r.s ? 'spicy' : ''}"><b>${r.s ? '🌶️ Vürtsikas – lapse variant' : '🧒 Lapsele'}</b><p>${r.k}</p></div>
+    <div class="cols">
+      <section><h3>Koostisosad</h3><ul class="ings">${r.i.map(x => `<li><span>${x.n}</span><span class="q">${fmtQty(x.q, x.u)}</span></li>`).join('')}</ul></section>
+      <section><h3>Valmistamine</h3><ol class="steps">${r.m.map(s => `<li>${s}</li>`).join('')}</ol></section>
+    </div>
+    <div class="sheet-foot">
+      ${inWeek >= 0 ? `<span class="hint">Selle nädala menüüs: <b>${DAYS[inWeek]}</b></span>` : `
+      <span class="hint">Pane päevale:</span>
+      <div class="assign">${SHORT.map((s, i) => `<button class="dp sm" data-act="assign-day" data-id="${r.id}" data-i="${i}" ${S.locked[i] ? 'disabled title="Päev on lukus"' : ''}>${s}</button>`).join('')}</div>`}
+      <button class="link" data-act="${disliked ? 'undislike' : 'dislike-id'}" data-id="${r.id}">${disliked ? '↩︎ Taasta – võib jälle pakkuda' : '👎 Ei meeldi, ära paku'}</button>
+    </div>
+  </div>`;
+}
+
+function render() {
+  const view = ui.tab === 'week' ? viewWeek() : ui.tab === 'shop' ? viewShop() : viewRecipes();
+  const active = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.act === 'search';
+  $app.innerHTML = `
+  <main class="wrap">${view}</main>
+  <nav class="tabs">
+    ${[['week', '📅', 'Nädal'], ['shop', '🛒', 'Poenimekiri'], ['recipes', '📖', 'Retseptid']].map(([k, ic, l]) => `<button class="${ui.tab === k ? 'on' : ''}" data-act="tab" data-k="${k}"><span>${ic}</span>${l}</button>`).join('')}
+  </nav>
+  ${ui.modal ? viewModal() : ''}
+  ${ui.toast ? `<div class="toast">${ui.toast}</div>` : ''}`;
+  document.body.classList.toggle('noscroll', !!ui.modal);
+  if (active) { const el = $app.querySelector('[data-act="search"]'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+}
+
+// ---------- sündmused ----------
+$app.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  const a = el.dataset.act, i = +el.dataset.i, id = el.dataset.id, k = el.dataset.k;
+  switch (a) {
+    case 'tab': ui.tab = k; if (k !== 'recipes') ui.picking = null; window.scrollTo(0, 0); break;
+    case 'newweek':
+      if (S.locked.every(Boolean)) { toast('Kõik päevad on lukus'); return; }
+      generateWeek(S); S.checked = {}; toast('Uus nädal koostatud'); break;
+    case 'lock': S.locked[i] = !S.locked[i]; break;
+    case 'swap': swapDay(i); return;
+    case 'dislike':
+      if (!S.disliked.includes(S.days[i])) S.disliked.push(S.days[i]);
+      swapDay(i); toast('Seda retsepti enam ei pakuta'); return;
+    case 'pick': ui.picking = i; ui.tab = 'recipes'; ui.filter = S.types[i]; ui.q = ''; window.scrollTo(0, 0); break;
+    case 'pick-cancel': ui.picking = null; ui.tab = 'week'; break;
+    case 'assign': {
+      const day = ui.picking; S.days[day] = id; S.types[day] = BY_ID[id].c;
+      const dup = S.days.findIndex((x, j) => x === id && j !== day);
+      if (dup >= 0) S.days[dup] = pickRecipe(S, dup, S.types[dup]);
+      ui.picking = null; ui.tab = 'week'; toast(DAYS[day] + ': ' + BY_ID[id].n); window.scrollTo(0, 0); break;
+    }
+    case 'assign-day': {
+      S.days[i] = id; S.types[i] = BY_ID[id].c; ui.modal = null; toast(DAYS[i] + ': ' + BY_ID[id].n); break;
+    }
+    case 'open': ui.modal = id; break;
+    case 'close': ui.modal = null; break;
+    case 'dislike-id': if (!S.disliked.includes(id)) S.disliked.push(id); toast('Peidetud – ei pakuta enam'); break;
+    case 'undislike': S.disliked = S.disliked.filter(x => x !== id); toast('Taastatud'); break;
+    case 'filter': ui.filter = k; break;
+    case 'store': S.store = k; break;
+    case 'shopday': S.shopDays = S.shopDays.includes(i) ? S.shopDays.filter(x => x !== i) : [...S.shopDays, i]; break;
+    case 'shopall': S.shopDays = [0,1,2,3,4,5,6]; break;
+    case 'shopnone': S.shopDays = []; break;
+    case 'copylist': copy(listText(), 'Poenimekiri kopeeritud'); return;
+    case 'uncheck': S.checked = {}; break;
+    case 'share': share(); return;
+    case 'import-yes': {
+      const d = ui.importData; S.start = d.start; S.days = d.days; S.types = d.types; S.locked = Array(7).fill(false); S.checked = {};
+      ui.importData = null; history.replaceState(null, '', location.pathname); toast('Jagatud plaan võetud kasutusele'); break;
+    }
+    case 'import-no': ui.importData = null; history.replaceState(null, '', location.pathname); break;
+    default: return;
+  }
+  save(); render();
+});
+$app.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.act === 'check') { const key = decodeURIComponent(el.dataset.key); if (el.checked) S.checked[key] = true; else delete S.checked[key]; save(); render(); }
+});
+$app.addEventListener('input', e => { if (e.target.dataset.act === 'search') { ui.q = e.target.value; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.modal) { ui.modal = null; render(); } });
+
+// jagatud link
+const incoming = readHash();
+if (incoming) {
+  if (incoming.days.join() === S.days.join()) history.replaceState(null, '', location.pathname);
+  else ui.importData = incoming;
+}
+save(); render();
+
+</script>
+</body>
+</html>
