@@ -35,6 +35,13 @@ h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--sof
 .btn.ghost{background:#fff;border:1px solid var(--line)}
 .btn.sm{padding:6px 12px;font-size:.9rem}
 .hint{color:var(--soft);font-size:.9rem;margin:4px 0 14px}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 4px}
+.wn-mid{text-align:center;flex:1}
+.nav-btn{width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--line);font-size:1.6rem;line-height:1;flex:none;box-shadow:var(--shadow)}
+.link.center{display:block;margin:0 auto 6px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
+.toolbar .hint{margin:0;flex:1 1 240px}
+.edited{font-size:.8rem}
 .banner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#FFF1DC;border:1px solid #F3D9AE;padding:12px 14px;border-radius:14px;margin-bottom:14px}
 .banner.pick{background:#EAF1E3;border-color:#CFE0BE}
 
@@ -488,6 +495,8 @@ const DEPT_OF = {};
 ].forEach(([d, list]) => list.split(',').forEach(n => DEPT_OF[n] = d));
 
 // ===== ÄPI LOOGIKA =====
+// Iga nädala põhiplaan arvutatakse nädala kuupäevast, nii et kõik seadmed näevad sama nädalat.
+// Seadmes tehtud muudatused (vahetused, ise valitud retseptid) salvestatakse "ülekirjutustena" selle peale.
 const CATS = {
   tava:    { l: 'Igapäevane',     cls: 'c-tava' },
   laps:    { l: 'Lapse lemmik',   cls: 'c-laps' },
@@ -502,87 +511,123 @@ const STORES = {
   rimi:   { l: 'Rimi',   url: q => 'https://www.rimi.ee/epood/ee/otsing?query=' + encodeURIComponent(q) },
 };
 const BY_ID = Object.fromEntries(RECIPES.map(r => [r.id, r]));
-const KEY = 'nadalamenuu.v1';
+const KEY = 'nadalamenuu.v2';
 const PROTEIN_LIMIT = { kana: 3 };
-
-// ---------- olek ----------
-let S = load() || fresh();
-let ui = { tab: 'week', picking: null, filter: 'all', q: '', modal: null, toast: '', importData: null };
-const rejected = {}; // sessioonis vahetatud, et ei tuleks kohe tagasi
-
-function fresh() {
-  const s = { start: defaultStart(), days: Array(7).fill(null), types: Array(7).fill(null), locked: Array(7).fill(false), disliked: [], shopDays: [0,1,2,3,4,5,6], checked: {}, store: 'selver' };
-  generateWeek(s);
-  return s;
-}
-function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && v.days ? v : null; } catch (e) { return null; } }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 // ---------- kuupäevad ----------
 function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function parseIso(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
 function mondayOf(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
-function defaultStart() { const now = new Date(); const m = mondayOf(now); const wd = (now.getDay() + 6) % 7; if (wd >= 5) m.setDate(m.getDate() + 7); return iso(m); }
-function dayDate(i) { const [y, m, d] = S.start.split('-').map(Number); const x = new Date(y, m - 1, d); x.setDate(x.getDate() + i); return x; }
+function addDays(s, n) { const x = parseIso(s); x.setDate(x.getDate() + n); return iso(x); }
+function thisWeek() { return iso(mondayOf(new Date())); }
+function dayDate(start, i) { return parseIso(addDays(start, i)); }
 function fmtDate(d) { return d.getDate() + '. ' + MONTHS[d.getMonth()]; }
 
-// ---------- nädala koostamine ----------
-function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// ---------- juhuslikkus, mis sõltub ainult kuupäevast ----------
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rngFrom(seed) { let a = hashStr(seed); return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(a, rnd = Math.random) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-function pickRecipe(s, i, type, extraExclude = []) {
-  const used = new Set(s.days.filter((id, j) => id && j !== i));
-  extraExclude.forEach(x => used.add(x));
-  const disliked = new Set(s.disliked);
+// ---------- retsepti valimine ----------
+// days: 7 päeva retseptid (null = tühi), i: millisele päevale valime
+function pickRecipe(days, i, type, { exclude = [], disliked = [], rnd = Math.random } = {}) {
+  const used = new Set(days.filter((id, j) => id && j !== i).concat(exclude));
+  const bad = new Set(disliked);
   const counts = {};
-  s.days.forEach((id, j) => { if (id && j !== i) { const p = BY_ID[id].p; counts[p] = (counts[p] || 0) + 1; } });
-  const neigh = [s.days[i - 1], s.days[i + 1]].filter(Boolean).map(id => BY_ID[id].p);
-  let pool = RECIPES.filter(r => r.c === type && !used.has(r.id) && !disliked.has(r.id));
-  if (!pool.length) pool = RECIPES.filter(r => r.c === type && !disliked.has(r.id) && r.id !== s.days[i]);
-  if (!pool.length) pool = RECIPES.filter(r => r.c === type);
-  const tiers = [
-    pool.filter(r => !neigh.includes(r.p) && (counts[r.p] || 0) < (PROTEIN_LIMIT[r.p] || 2)),
-    pool.filter(r => (counts[r.p] || 0) < (PROTEIN_LIMIT[r.p] || 2)),
-    pool,
-  ];
-  const best = tiers.find(t => t.length);
-  return shuffle(best)[0].id;
+  days.forEach((id, j) => { if (id && j !== i) { const p = BY_ID[id].p; counts[p] = (counts[p] || 0) + 1; } });
+  const neigh = [days[i - 1], days[i + 1]].filter(Boolean).map(id => BY_ID[id].p);
+  const ofType = RECIPES.filter(r => r.c === type);
+  let pool = ofType.filter(r => !used.has(r.id) && !bad.has(r.id));
+  if (!pool.length) pool = ofType.filter(r => !bad.has(r.id) && !days.includes(r.id));
+  if (!pool.length) pool = ofType.filter(r => !days.includes(r.id));
+  if (!pool.length) pool = ofType;
+  const ok = r => (counts[r.p] || 0) < (PROTEIN_LIMIT[r.p] || 2);
+  const tiers = [pool.filter(r => !neigh.includes(r.p) && ok(r)), pool.filter(ok), pool];
+  return shuffle(tiers.find(t => t.length), rnd)[0].id;
 }
 
-function generateWeek(s) {
-  // päevatüübid: reede = räps, pühapäev = comfort, üks lapse päev
-  const types = s.types.map((t, i) => s.locked[i] ? t : null);
-  types[4] = s.locked[4] ? types[4] : 'raps';
-  types[6] = s.locked[6] ? types[6] : 'comfort';
-  const hasKid = types.some((t, i) => s.locked[i] && t === 'laps');
-  const free = [0, 1, 2, 3, 5].filter(i => !s.locked[i]);
-  const kidDay = hasKid || !free.length ? -1 : shuffle(free)[0];
-  free.forEach(i => { types[i] = i === kidDay ? 'laps' : 'tava'; });
-  s.types = types;
-  s.days = s.days.map((id, i) => s.locked[i] ? id : null);
-  shuffle([0, 1, 2, 3, 4, 5, 6]).forEach(i => { if (!s.locked[i]) s.days[i] = pickRecipe(s, i, s.types[i]); });
+// Nädala põhiplaan: sama kuupäev -> sama plaan igas seadmes.
+function rawWeek(start, exclude = []) {
+  const rnd = rngFrom('menyy-' + start);
+  const types = Array(7).fill('tava');
+  types[4] = 'raps'; types[6] = 'comfort';
+  types[shuffle([0, 1, 2, 3, 5], rnd)[0]] = 'laps';
+  const days = Array(7).fill(null);
+  shuffle(ALL_DAYS, rnd).forEach(i => { days[i] = pickRecipe(days, i, types[i], { exclude, rnd }); });
+  return { days, types };
 }
+const baseCache = {};
+const ANCHOR = '2026-12-07';
+function baseWeek(start) {
+  // Iga nädal väldib eelmise nädala toite. Arvutame ahelana kindlast alguspäevast, et tulemus oleks igal seadmel sama.
+  if (baseCache[start]) return baseCache[start];
+  if (start <= ANCHOR) return baseCache[start] = rawWeek(start);
+  let w = ANCHOR, prev = baseWeek(ANCHOR);
+  while (w < start) {
+    w = addDays(w, 7);
+    prev = baseCache[w] || (baseCache[w] = rawWeek(w, prev.days));
+  }
+  return prev;
+}
+
+// Plaan, mida selles seadmes näidatakse = põhiplaan + selle seadme muudatused.
+function weekPlan(start) {
+  const base = baseWeek(start);
+  const ov = S.overrides[start] || {};
+  const days = base.days.slice();
+  ALL_DAYS.forEach(i => { if (ov[i]) days[i] = ov[i]; });
+  // kui põhiplaanis on siin seadmes peidetud retsept, asenda see (ka see on kuupäevast sõltuv)
+  ALL_DAYS.forEach(i => {
+    if (!ov[i] && S.disliked.includes(days[i])) days[i] = pickRecipe(days, i, base.types[i], { disliked: S.disliked, rnd: rngFrom('asendus-' + start + '-' + i) });
+  });
+  const types = days.map((id, i) => ov[i] ? BY_ID[id].c : base.types[i]);
+  return { days, types, changed: Object.keys(ov).length > 0 };
+}
+
+// ---------- olek ----------
+let S = load() || { overrides: {}, disliked: [], shopDays: {}, checked: {}, store: 'selver' };
+let ui = { tab: 'week', week: thisWeek(), picking: null, filter: 'all', q: '', modal: null, toast: '', importData: null };
+const rejected = {};
+
+function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && v.overrides ? v : null; } catch (e) { return null; } }
+function save() {
+  // vanad nädalad (üle 8 nädala tagasi) koristatakse ära
+  const cutoff = addDays(thisWeek(), -56);
+  ['overrides', 'shopDays', 'checked'].forEach(k => Object.keys(S[k]).forEach(w => { if (w < cutoff) delete S[k][w]; }));
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+}
+function setDay(start, i, id) {
+  const ov = S.overrides[start] = S.overrides[start] || {};
+  if (baseWeek(start).days[i] === id && !S.disliked.includes(id)) delete ov[i]; else ov[i] = id;
+  if (!Object.keys(ov).length) delete S.overrides[start];
+}
+function shopDays() { return S.shopDays[ui.week] || ALL_DAYS; }
+function checkedMap() { return S.checked[ui.week] = S.checked[ui.week] || {}; }
 
 function swapDay(i) {
-  const cur = S.days[i];
-  rejected[i] = rejected[i] || [];
-  if (cur) rejected[i].push(cur);
-  const poolSize = RECIPES.filter(r => r.c === S.types[i]).length;
-  if (rejected[i].length >= poolSize - 7) rejected[i] = cur ? [cur] : [];
-  S.days[i] = pickRecipe(S, i, S.types[i], rejected[i]);
-  save(); render();
+  const P = weekPlan(ui.week);
+  const key = ui.week + i;
+  rejected[key] = rejected[key] || [];
+  rejected[key].push(P.days[i]);
+  const poolSize = RECIPES.filter(r => r.c === P.types[i]).length;
+  if (rejected[key].length >= poolSize - 7) rejected[key] = [P.days[i]];
+  setDay(ui.week, i, pickRecipe(P.days, i, P.types[i], { exclude: rejected[key], disliked: S.disliked }));
 }
 
 // ---------- poenimekiri ----------
 function fmtQty(q, u) {
   if (q == null) return '';
-  let v = Math.round(q * 10) / 10;
-  if (u === 'g' && v >= 1000) return (Math.round(v / 100) / 10).toString().replace('.', ',') + ' kg';
-  if (u === 'ml' && v >= 1000) return (Math.round(v / 100) / 10).toString().replace('.', ',') + ' l';
+  const v = Math.round(q * 10) / 10;
+  if (u === 'g' && v >= 1000) return String(Math.round(v / 100) / 10).replace('.', ',') + ' kg';
+  if (u === 'ml' && v >= 1000) return String(Math.round(v / 100) / 10).replace('.', ',') + ' l';
   return String(v).replace('.', ',') + (u ? ' ' + u : '');
 }
 function buildList() {
+  const P = weekPlan(ui.week);
   const map = new Map();
-  S.shopDays.slice().sort().forEach(d => {
-    const r = BY_ID[S.days[d]]; if (!r) return;
+  shopDays().slice().sort().forEach(d => {
+    const r = BY_ID[P.days[d]]; if (!r) return;
     r.i.forEach(ing => {
       const key = ing.n + '|' + ing.u;
       if (!map.has(key)) map.set(key, { key, n: ing.n, u: ing.u, q: null, days: [] });
@@ -591,43 +636,41 @@ function buildList() {
       if (!it.days.includes(d)) it.days.push(d);
     });
   });
-  // sama nimi eri ühikutega -> kõrvuti
   const groups = {};
   [...map.values()].forEach(it => { const d = DEPT_OF[it.n] || 'other'; (groups[d] = groups[d] || []).push(it); });
   Object.values(groups).forEach(g => g.sort((a, b) => a.n.localeCompare(b.n, 'et')));
   return groups;
 }
 function listText() {
-  const g = buildList();
-  let out = 'Poenimekiri (' + S.shopDays.slice().sort().map(d => SHORT[d]).join(', ') + ')\n';
+  const g = buildList(), ch = checkedMap();
+  let out = 'Poenimekiri (' + shopDays().slice().sort().map(d => SHORT[d]).join(', ') + ')\n';
   DEPTS.forEach(([k, label]) => {
     if (!g[k]) return;
     out += '\n' + label + '\n';
-    g[k].forEach(it => { out += (S.checked[it.key] ? '✓ ' : '- ') + it.n + (it.q != null ? ' – ' + fmtQty(it.q, it.u) : '') + '\n'; });
+    g[k].forEach(it => { out += (ch[it.key] ? '✓ ' : '- ') + it.n + (it.q != null ? ' – ' + fmtQty(it.q, it.u) : '') + '\n'; });
   });
   return out;
 }
 
 // ---------- jagamine ----------
 function shareUrl() {
-  const code = [S.start, S.days.join('.'), S.types.map(t => t[0]).join('')].join('~');
-  return location.origin + location.pathname + '#plaan=' + code;
+  const P = weekPlan(ui.week);
+  return location.origin + location.pathname + '#plaan=' + ui.week + '~' + P.days.join('.');
 }
 function readHash() {
   const m = location.hash.match(/plaan=([^&]+)/);
   if (!m) return null;
-  const [start, ids, types] = decodeURIComponent(m[1]).split('~');
+  const [start, ids] = decodeURIComponent(m[1]).split('~');
   const days = (ids || '').split('.');
-  const tmap = { t: 'tava', l: 'laps', r: 'raps', c: 'comfort' };
-  if (days.length !== 7 || !days.every(id => BY_ID[id])) return null;
-  return { start, days, types: (types || '').split('').map((c, i) => tmap[c] || BY_ID[days[i]].c) };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start || '') || days.length !== 7 || !days.every(id => BY_ID[id])) return null;
+  return { start, days };
 }
 async function share() {
+  const P = weekPlan(ui.week);
   const url = shareUrl();
-  const text = 'Meie nädala menüü:\n' + S.days.map((id, i) => SHORT[i] + ': ' + BY_ID[id].n).join('\n');
-  try {
-    if (navigator.share) { await navigator.share({ title: 'Nädala menüü', text, url }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const text = 'Meie nädala menüü (' + fmtDate(dayDate(ui.week, 0)) + ' – ' + fmtDate(dayDate(ui.week, 6)) + '):\n' + P.days.map((id, i) => SHORT[i] + ': ' + BY_ID[id].n).join('\n');
+  try { if (navigator.share) { await navigator.share({ title: 'Nädala menüü', text, url }); return; } }
+  catch (e) { if (e && e.name === 'AbortError') return; }
   copy(text + '\n\n' + url, 'Link plaanile kopeeritud');
 }
 function copy(text, msg) {
@@ -645,33 +688,48 @@ function toast(msg) { ui.toast = msg; render(); clearTimeout(toastTimer); toastT
 
 // ---------- vaated ----------
 const $app = document.getElementById('app');
-function badge(r) { return `<span class="badge ${CATS[r.c].cls}">${CATS[r.c].l}</span>`; }
+function badge(c) { return `<span class="badge ${CATS[c].cls}">${CATS[c].l}</span>`; }
 function meta(r) { return `<span class="meta">⏱ ${r.t} min${r.s ? ' · 🌶️ lapse variant olemas' : ''}</span>`; }
+function weekLabel() {
+  const cur = thisWeek();
+  if (ui.week === cur) return 'See nädal';
+  if (ui.week === addDays(cur, 7)) return 'Järgmine nädal';
+  if (ui.week === addDays(cur, -7)) return 'Eelmine nädal';
+  return 'Nädal';
+}
+function weekNav() {
+  return `
+  <div class="weeknav">
+    <button class="nav-btn" data-act="prevweek" aria-label="Eelmine nädal">‹</button>
+    <div class="wn-mid"><p class="eyebrow">${weekLabel()}</p><h1>${fmtDate(dayDate(ui.week, 0))} – ${fmtDate(dayDate(ui.week, 6))}</h1></div>
+    <button class="nav-btn" data-act="nextweek" aria-label="Järgmine nädal">›</button>
+  </div>
+  ${ui.week !== thisWeek() ? `<button class="link center" data-act="today">↩︎ Tagasi sellesse nädalasse</button>` : ''}`;
+}
 
 function viewWeek() {
-  const end = dayDate(6);
+  const P = weekPlan(ui.week);
+  const base = baseWeek(ui.week);
   const todayIso = iso(new Date());
   return `
-  <header class="top">
-    <div>
-      <p class="eyebrow">Nädala õhtusöögid</p>
-      <h1>${fmtDate(dayDate(0))} – ${fmtDate(end)}</h1>
-    </div>
+  ${weekNav()}
+  ${ui.importData ? `<div class="banner"><span>Sulle jagati nädalaplaani (${fmtDate(parseIso(ui.importData.start))} – ${fmtDate(dayDate(ui.importData.start, 6))}). Kas võtad selle kasutusele?</span><span><button class="btn primary sm" data-act="import-yes">Võta kasutusele</button> <button class="btn ghost sm" data-act="import-no">Loobu</button></span></div>` : ''}
+  <div class="toolbar">
+    <p class="hint">${P.changed ? '✏️ Oled siin seadmes päevi muutnud. Saada muudatused pereliikmele nupuga „Jaga“.' : '👨‍👩‍👧 Kõik pereliikmed näevad seda nädalat samamoodi.'}</p>
     <div class="top-actions">
-      <button class="btn ghost" data-act="share" title="Jaga plaani">↗ Jaga</button>
-      <button class="btn primary" data-act="newweek">🎲 Uus nädal</button>
+      ${P.changed ? `<button class="btn ghost sm" data-act="reset">↺ Taasta algne</button>` : ''}
+      <button class="btn primary sm" data-act="share">↗ Jaga</button>
     </div>
-  </header>
-  ${ui.importData ? `<div class="banner"><span>Sulle jagati nädalaplaani. Kas võtad selle kasutusele?</span><span><button class="btn primary sm" data-act="import-yes">Võta kasutusele</button> <button class="btn ghost sm" data-act="import-no">Loobu</button></span></div>` : ''}
-  <p class="hint">Lukusta 🔒 päevad, mis meeldivad – „Uus nädal“ vahetab ainult lukustamata päevad.</p>
+  </div>
   <div class="days">
-  ${S.days.map((id, i) => {
-    const r = BY_ID[id]; const d = dayDate(i); const isToday = iso(d) === todayIso;
+  ${P.days.map((id, i) => {
+    const r = BY_ID[id]; const d = dayDate(ui.week, i); const isToday = iso(d) === todayIso;
+    const edited = id !== base.days[i];
     return `
-    <article class="day ${S.locked[i] ? 'locked' : ''} ${isToday ? 'today' : ''}">
+    <article class="day ${isToday ? 'today' : ''}">
       <div class="day-head">
-        <div><strong>${DAYS[i]}</strong> <span class="date">${fmtDate(d)}</span>${isToday ? ' <span class="today-pill">Täna</span>' : ''}</div>
-        <span class="badge ${CATS[S.types[i]].cls}">${CATS[S.types[i]].l}</span>
+        <div><strong>${DAYS[i]}</strong> <span class="date">${fmtDate(d)}</span>${isToday ? ' <span class="today-pill">Täna</span>' : ''}${edited ? ' <span class="edited" title="Muudetud selles seadmes">✏️</span>' : ''}</div>
+        ${badge(P.types[i])}
       </div>
       <button class="dish" data-act="open" data-id="${r.id}">
         <span class="emoji">${r.e}</span>
@@ -679,10 +737,9 @@ function viewWeek() {
         <span class="chev">›</span>
       </button>
       <div class="day-actions">
-        <button class="chip ${S.locked[i] ? 'on' : ''}" data-act="lock" data-i="${i}">${S.locked[i] ? '🔒 Lukus' : '🔓 Lukusta'}</button>
-        <button class="chip" data-act="swap" data-i="${i}" ${S.locked[i] ? 'disabled' : ''}>🔄 Uus retsept</button>
-        <button class="chip" data-act="pick" data-i="${i}" ${S.locked[i] ? 'disabled' : ''}>📖 Vali ise</button>
-        <button class="chip warn" data-act="dislike" data-i="${i}" ${S.locked[i] ? 'disabled' : ''} title="Ei meeldi – ära enam paku">👎</button>
+        <button class="chip" data-act="swap" data-i="${i}">🔄 Uus retsept</button>
+        <button class="chip" data-act="pick" data-i="${i}">📖 Vali ise</button>
+        <button class="chip warn" data-act="dislike" data-i="${i}" title="Ei meeldi – ära enam paku">👎 Ei meeldi</button>
       </div>
     </article>`;
   }).join('')}
@@ -690,35 +747,34 @@ function viewWeek() {
 }
 
 function viewShop() {
-  const g = buildList();
-  const total = Object.values(g).reduce((a, x) => a + x.length, 0);
-  const done = Object.values(g).flat().filter(it => S.checked[it.key]).length;
+  const P = weekPlan(ui.week);
+  const g = buildList(), ch = checkedMap(), sd = shopDays();
+  const all = Object.values(g).flat();
+  const done = all.filter(it => ch[it.key]).length;
   return `
-  <header class="top">
-    <div><p class="eyebrow">Poenimekiri</p><h1>Mida osta?</h1></div>
-    <div class="top-actions">
-      <div class="seg">${Object.entries(STORES).map(([k, v]) => `<button class="${S.store === k ? 'on' : ''}" data-act="store" data-k="${k}">${v.l}</button>`).join('')}</div>
-    </div>
-  </header>
-  <p class="hint">Vali päevad, mille jaoks poodi lähed:</p>
+  ${weekNav()}
+  <div class="toolbar">
+    <p class="hint">Vali päevad, mille jaoks poodi lähed:</p>
+    <div class="seg">${Object.entries(STORES).map(([k, v]) => `<button class="${S.store === k ? 'on' : ''}" data-act="store" data-k="${k}">${v.l}</button>`).join('')}</div>
+  </div>
   <div class="daypick">
-    ${S.days.map((id, i) => `<button class="dp ${S.shopDays.includes(i) ? 'on' : ''}" data-act="shopday" data-i="${i}"><b>${SHORT[i]}</b><small>${BY_ID[id].e}</small></button>`).join('')}
+    ${P.days.map((id, i) => `<button class="dp ${sd.includes(i) ? 'on' : ''}" data-act="shopday" data-i="${i}"><b>${SHORT[i]}</b><small>${BY_ID[id].e}</small></button>`).join('')}
   </div>
   <div class="row-actions">
     <button class="link" data-act="shopall">Kõik päevad</button>
     <button class="link" data-act="shopnone">Tühjenda valik</button>
     <span class="spacer"></span>
-    ${total ? `<span class="progress">${done}/${total} korvis</span>` : ''}
+    ${all.length ? `<span class="progress">${done}/${all.length} korvis</span>` : ''}
   </div>
-  ${!total ? `<div class="empty">Vali vähemalt üks päev, et näha poenimekirja.</div>` : `
+  ${!all.length ? `<div class="empty">Vali vähemalt üks päev, et näha poenimekirja.</div>` : `
   <div class="list">
     ${DEPTS.map(([k, label, ic]) => !g[k] ? '' : `
       <section class="dept ${k === 'home' ? 'home' : ''}">
         <h3>${ic} ${label}</h3>
         ${g[k].map(it => `
-          <div class="item ${S.checked[it.key] ? 'done' : ''}">
+          <div class="item ${ch[it.key] ? 'done' : ''}">
             <label>
-              <input type="checkbox" data-act="check" data-key="${encodeURIComponent(it.key)}" ${S.checked[it.key] ? 'checked' : ''}>
+              <input type="checkbox" data-act="check" data-key="${encodeURIComponent(it.key)}" ${ch[it.key] ? 'checked' : ''}>
               <span class="it-name">${it.n}</span>
               <span class="it-qty">${fmtQty(it.q, it.u)}</span>
             </label>
@@ -736,7 +792,7 @@ function viewShop() {
 function viewRecipes() {
   const q = ui.q.trim().toLowerCase();
   const disliked = new Set(S.disliked);
-  let list = RECIPES.filter(r => {
+  const list = RECIPES.filter(r => {
     if (ui.filter === 'hidden') return disliked.has(r.id);
     if (ui.filter === 'spicy' && !r.s) return false;
     if (CATS[ui.filter] && r.c !== ui.filter) return false;
@@ -746,21 +802,22 @@ function viewRecipes() {
   const filters = [['all', 'Kõik'], ['tava', 'Igapäevane'], ['laps', 'Lapse lemmik'], ['raps', 'Räpsiõhtu'], ['comfort', 'Mõnus pühapäev'], ['spicy', '🌶️ Vürtsikad'], ['hidden', `👎 Peidetud (${S.disliked.length})`]];
   return `
   <header class="top"><div><p class="eyebrow">Retseptid</p><h1>${RECIPES.length} õhtusööki</h1></div></header>
-  ${ui.picking != null ? `<div class="banner pick"><span>Vali retsept: <b>${DAYS[ui.picking]}</b></span><button class="btn ghost sm" data-act="pick-cancel">Tühista</button></div>` : ''}
+  ${ui.picking != null ? `<div class="banner pick"><span>Vali retsept: <b>${DAYS[ui.picking]}, ${fmtDate(dayDate(ui.week, ui.picking))}</b></span><button class="btn ghost sm" data-act="pick-cancel">Tühista</button></div>` : ''}
   <input class="search" type="search" placeholder="Otsi nime või koostisosa järgi (nt kana, tortilla)…" value="${ui.q.replace(/"/g, '&quot;')}" data-act="search">
   <div class="filters">${filters.map(([k, l]) => `<button class="chip ${ui.filter === k ? 'on' : ''}" data-act="filter" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="rgrid">
     ${list.map(r => `
       <button class="rcard ${disliked.has(r.id) ? 'muted' : ''}" data-act="${ui.picking != null ? 'assign' : 'open'}" data-id="${r.id}">
         <span class="emoji">${r.e}</span>
-        <span class="dish-txt"><span class="dish-name">${r.n}</span><span class="rmeta">${badge(r)} ${meta(r)}</span></span>
+        <span class="dish-txt"><span class="dish-name">${r.n}</span><span class="rmeta">${badge(r.c)} ${meta(r)}</span></span>
       </button>`).join('') || '<div class="empty">Midagi ei leitud.</div>'}
   </div>`;
 }
 
 function viewModal() {
   const r = BY_ID[ui.modal]; if (!r) return '';
-  const inWeek = S.days.indexOf(r.id);
+  const P = weekPlan(ui.week);
+  const inWeek = P.days.indexOf(r.id);
   const disliked = S.disliked.includes(r.id);
   return `
   <div class="overlay" data-act="close"></div>
@@ -768,7 +825,7 @@ function viewModal() {
     <button class="x" data-act="close" aria-label="Sulge">×</button>
     <div class="sheet-head">
       <span class="big-emoji">${r.e}</span>
-      <div><h2>${r.n}</h2><div class="rmeta">${badge(r)} <span class="meta">⏱ ${r.t} min · 3 inimesele</span></div></div>
+      <div><h2>${r.n}</h2><div class="rmeta">${badge(r.c)} <span class="meta">⏱ ${r.t} min · 3 inimesele</span></div></div>
     </div>
     <div class="kid ${r.s ? 'spicy' : ''}"><b>${r.s ? '🌶️ Vürtsikas – lapse variant' : '🧒 Lapsele'}</b><p>${r.k}</p></div>
     <div class="cols">
@@ -778,7 +835,7 @@ function viewModal() {
     <div class="sheet-foot">
       ${inWeek >= 0 ? `<span class="hint">Selle nädala menüüs: <b>${DAYS[inWeek]}</b></span>` : `
       <span class="hint">Pane päevale:</span>
-      <div class="assign">${SHORT.map((s, i) => `<button class="dp sm" data-act="assign-day" data-id="${r.id}" data-i="${i}" ${S.locked[i] ? 'disabled title="Päev on lukus"' : ''}>${s}</button>`).join('')}</div>`}
+      <div class="assign">${SHORT.map((s, i) => `<button class="dp sm" data-act="assign-day" data-id="${r.id}" data-i="${i}">${s}</button>`).join('')}</div>`}
       <button class="link" data-act="${disliked ? 'undislike' : 'dislike-id'}" data-id="${r.id}">${disliked ? '↩︎ Taasta – võib jälle pakkuda' : '👎 Ei meeldi, ära paku'}</button>
     </div>
   </div>`;
@@ -798,46 +855,56 @@ function render() {
   if (active) { const el = $app.querySelector('[data-act="search"]'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
 }
 
+// Pane retsept päevale; kui sama retsept on samal nädalal mujal, vaheta see teine päev ära.
+function assign(i, id) {
+  setDay(ui.week, i, id);
+  const P = weekPlan(ui.week);
+  const dup = P.days.findIndex((x, j) => x === id && j !== i);
+  if (dup >= 0) setDay(ui.week, dup, pickRecipe(P.days, dup, P.types[dup], { exclude: [id], disliked: S.disliked }));
+}
+
 // ---------- sündmused ----------
 $app.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
   const a = el.dataset.act, i = +el.dataset.i, id = el.dataset.id, k = el.dataset.k;
   switch (a) {
     case 'tab': ui.tab = k; if (k !== 'recipes') ui.picking = null; window.scrollTo(0, 0); break;
-    case 'newweek':
-      if (S.locked.every(Boolean)) { toast('Kõik päevad on lukus'); return; }
-      generateWeek(S); S.checked = {}; toast('Uus nädal koostatud'); break;
-    case 'lock': S.locked[i] = !S.locked[i]; break;
-    case 'swap': swapDay(i); return;
-    case 'dislike':
-      if (!S.disliked.includes(S.days[i])) S.disliked.push(S.days[i]);
-      swapDay(i); toast('Seda retsepti enam ei pakuta'); return;
-    case 'pick': ui.picking = i; ui.tab = 'recipes'; ui.filter = S.types[i]; ui.q = ''; window.scrollTo(0, 0); break;
+    case 'prevweek': ui.week = addDays(ui.week, -7); break;
+    case 'nextweek': ui.week = addDays(ui.week, 7); break;
+    case 'today': ui.week = thisWeek(); break;
+    case 'swap': swapDay(i); break;
+    case 'dislike': {
+      const cur = weekPlan(ui.week).days[i];
+      swapDay(i);
+      if (!S.disliked.includes(cur)) S.disliked.push(cur);
+      toast('Seda retsepti enam ei pakuta'); break;
+    }
+    case 'reset': delete S.overrides[ui.week]; toast('Taastatud ühine plaan'); break;
+    case 'pick': ui.picking = i; ui.tab = 'recipes'; ui.filter = weekPlan(ui.week).types[i]; ui.q = ''; window.scrollTo(0, 0); break;
     case 'pick-cancel': ui.picking = null; ui.tab = 'week'; break;
     case 'assign': {
-      const day = ui.picking; S.days[day] = id; S.types[day] = BY_ID[id].c;
-      const dup = S.days.findIndex((x, j) => x === id && j !== day);
-      if (dup >= 0) S.days[dup] = pickRecipe(S, dup, S.types[dup]);
+      const day = ui.picking; assign(day, id);
       ui.picking = null; ui.tab = 'week'; toast(DAYS[day] + ': ' + BY_ID[id].n); window.scrollTo(0, 0); break;
     }
-    case 'assign-day': {
-      S.days[i] = id; S.types[i] = BY_ID[id].c; ui.modal = null; toast(DAYS[i] + ': ' + BY_ID[id].n); break;
-    }
+    case 'assign-day': assign(i, id); ui.modal = null; toast(DAYS[i] + ': ' + BY_ID[id].n); break;
     case 'open': ui.modal = id; break;
     case 'close': ui.modal = null; break;
     case 'dislike-id': if (!S.disliked.includes(id)) S.disliked.push(id); toast('Peidetud – ei pakuta enam'); break;
     case 'undislike': S.disliked = S.disliked.filter(x => x !== id); toast('Taastatud'); break;
     case 'filter': ui.filter = k; break;
     case 'store': S.store = k; break;
-    case 'shopday': S.shopDays = S.shopDays.includes(i) ? S.shopDays.filter(x => x !== i) : [...S.shopDays, i]; break;
-    case 'shopall': S.shopDays = [0,1,2,3,4,5,6]; break;
-    case 'shopnone': S.shopDays = []; break;
+    case 'shopday': { const sd = shopDays(); S.shopDays[ui.week] = sd.includes(i) ? sd.filter(x => x !== i) : [...sd, i]; break; }
+    case 'shopall': S.shopDays[ui.week] = ALL_DAYS.slice(); break;
+    case 'shopnone': S.shopDays[ui.week] = []; break;
     case 'copylist': copy(listText(), 'Poenimekiri kopeeritud'); return;
-    case 'uncheck': S.checked = {}; break;
+    case 'uncheck': S.checked[ui.week] = {}; break;
     case 'share': share(); return;
     case 'import-yes': {
-      const d = ui.importData; S.start = d.start; S.days = d.days; S.types = d.types; S.locked = Array(7).fill(false); S.checked = {};
-      ui.importData = null; history.replaceState(null, '', location.pathname); toast('Jagatud plaan võetud kasutusele'); break;
+      const d = ui.importData;
+      delete S.overrides[d.start];
+      d.days.forEach((rid, j) => { if (baseWeek(d.start).days[j] !== rid) setDay(d.start, j, rid); });
+      ui.week = d.start; ui.importData = null; history.replaceState(null, '', location.pathname);
+      toast('Jagatud plaan võetud kasutusele'); break;
     }
     case 'import-no': ui.importData = null; history.replaceState(null, '', location.pathname); break;
     default: return;
@@ -846,7 +913,7 @@ $app.addEventListener('click', e => {
 });
 $app.addEventListener('change', e => {
   const el = e.target;
-  if (el.dataset.act === 'check') { const key = decodeURIComponent(el.dataset.key); if (el.checked) S.checked[key] = true; else delete S.checked[key]; save(); render(); }
+  if (el.dataset.act === 'check') { const key = decodeURIComponent(el.dataset.key), ch = checkedMap(); if (el.checked) ch[key] = true; else delete ch[key]; save(); render(); }
 });
 $app.addEventListener('input', e => { if (e.target.dataset.act === 'search') { ui.q = e.target.value; render(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.modal) { ui.modal = null; render(); } });
@@ -854,7 +921,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.modal) 
 // jagatud link
 const incoming = readHash();
 if (incoming) {
-  if (incoming.days.join() === S.days.join()) history.replaceState(null, '', location.pathname);
+  ui.week = incoming.start;
+  if (incoming.days.join() === weekPlan(incoming.start).days.join()) history.replaceState(null, '', location.pathname);
   else ui.importData = incoming;
 }
 save(); render();

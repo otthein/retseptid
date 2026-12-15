@@ -16,11 +16,10 @@ Telefonis vali brauseris „Lisa avakuvale“, siis avaneb äpp nagu tavaline ra
 
 ## Kasutamine
 
-- **Nädal:** 🔄 annab päevale uue retsepti, 📖 laseb retsepti ise valida ja 👎 peidab retsepti jäädavalt. 🔒 lukustab päeva, nii et „Uus nädal“ seda ei muuda.
+- **Nädal:** iga nädala menüü tuleb kuupäeva järgi, nii et kõik pereliikmed näevad samal nädalal samu toite. Noolte ‹ › abil saad vaadata eelmist ja järgmist nädalat.
+- **Päeva muutmine:** 🔄 annab päevale uue retsepti, 📖 laseb retsepti ise valida ja 👎 peidab retsepti jäädavalt. Muudetud päeval on ✏️ märk. „↺ Taasta algne“ toob tagasi ühise plaani.
+- **Jaga:** muudatused salvestuvad ainult selles seadmes. Nupp „Jaga“ saadab lingi ja selle avaja saab sama plaani endale kasutusele võtta.
 - **Poenimekiri:** vali päevad, mille jaoks poodi lähed. Koostisosad liidetakse kokku ja jagatakse poe osakondade järgi. 🔍 otsib toodet Selverist või Rimist.
-- **Jaga:** saadab teisele pereliikmele lingi. Lingi avamisel saab ta sama plaani oma telefonis kasutusele võtta.
-
-Plaan salvestub iga seadme brauserisse eraldi.
 
 ## Retseptide lisamine
 
